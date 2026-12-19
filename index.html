@@ -1185,36 +1185,64 @@
       if (shareBtn) shareBtn.onclick = () => copyText(myRefLink, 'Referral Link Copied');
     }
 
-    // ===== LIVE TEAM / REFERRAL COUNT (Level 1, 2, 3) =====
+    // ===== LIVE TEAM / REFERRAL COUNT (Duplicate & Self-Loop Free) =====
     function updateTeamStatsUI(allUsers) {
       if (!currentUser || !currentUser.id) return;
       const myId = String(currentUser.id).trim().toUpperCase();
       const list = Array.isArray(allUsers) ? allUsers.filter(Boolean) : Object.values(allUsers || {});
 
-      // Level 1: Direct referrals
-      const lvl1 = list.filter(u => String(u.refBy || '').trim().toUpperCase() === myId);
-      const lvl1Ids = new Set(lvl1.map(u => String(u.id).trim().toUpperCase()));
+      // Track already counted users so nobody appears in 2 levels
+      const countedIds = new Set([myId]);
 
-      // Level 2: Referrals of Level 1
-      const lvl2 = list.filter(u => lvl1Ids.has(String(u.refBy || '').trim().toUpperCase()));
-      const lvl2Ids = new Set(lvl2.map(u => String(u.id).trim().toUpperCase()));
+      // Level 1: Direct referrals (not self)
+      const lvl1 = list.filter(u => {
+        const uid = String(u.id || '').trim().toUpperCase();
+        const ref = String(u.refBy || '').trim().toUpperCase();
+        return uid && !countedIds.has(uid) && ref === myId;
+      });
+      const lvl1Ids = new Set();
+      lvl1.forEach(u => {
+        const uid = String(u.id).trim().toUpperCase();
+        countedIds.add(uid);
+        lvl1Ids.add(uid);
+      });
 
-      // Level 3: Referrals of Level 2
-      const lvl3 = list.filter(u => lvl2Ids.has(String(u.refBy || '').trim().toUpperCase()));
+      // Level 2: Referrals of Level 1 ONLY (not in Level 1 or self)
+      const lvl2 = list.filter(u => {
+        const uid = String(u.id || '').trim().toUpperCase();
+        const ref = String(u.refBy || '').trim().toUpperCase();
+        return uid && !countedIds.has(uid) && lvl1Ids.has(ref);
+      });
+      const lvl2Ids = new Set();
+      lvl2.forEach(u => {
+        const uid = String(u.id).trim().toUpperCase();
+        countedIds.add(uid);
+        lvl2Ids.add(uid);
+      });
+
+      // Level 3: Referrals of Level 2 ONLY (not in Level 1, 2 or self)
+      const lvl3 = list.filter(u => {
+        const uid = String(u.id || '').trim().toUpperCase();
+        const ref = String(u.refBy || '').trim().toUpperCase();
+        return uid && !countedIds.has(uid) && lvl2Ids.has(ref);
+      });
 
       const allTeam = [...lvl1, ...lvl2, ...lvl3];
       const totalMembers = allTeam.length;
       const totalTeamRecharge = allTeam.reduce((s, u) => s + Number(u.totalRecharged || u.rechargeBalance || 0), 0);
 
+      // Top header total count
       const headerCount = document.querySelector('#screen-team .top-bar h2');
       if (headerCount) headerCount.textContent = totalMembers;
 
+      // Overlap card stats
       const overlapStrongs = document.querySelectorAll('#screen-team .overlap-card strong');
       if (overlapStrongs.length >= 3) {
         overlapStrongs[0].textContent = '₹' + totalTeamRecharge.toLocaleString('en-IN');
         overlapStrongs[2].textContent = totalMembers;
       }
 
+      // Update Level 1, 2, 3 cards strictly with their own group
       const levelCards = document.querySelectorAll('#screen-team .level-card');
       const groups = [lvl1, lvl2, lvl3];
       groups.forEach((grp, idx) => {
@@ -1689,7 +1717,7 @@
       });
     };
 
-    // Real-time listener: jaise hi koi naya user register karega, Team count turant badhega
+    // Real-time listener: jaise hi koi naya user register karega, Team count turant update hoga
     db.ref('users').on('value', (snap) => {
       const val = snap.val();
       if (!val || !currentUser) return;
