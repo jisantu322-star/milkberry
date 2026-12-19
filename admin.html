@@ -166,7 +166,7 @@
     }
     .card-head h3 { font-size: 15px; font-weight: 700; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 720px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 820px; }
     th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
     th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); font-weight: 700; background: #f9fafb; }
     tr:last-child td { border-bottom: none; }
@@ -185,6 +185,11 @@
     .badge.approved, .badge.active, .badge.credit { background: #dcfce7; color: #15803d; }
     .badge.rejected, .badge.blocked, .badge.debit { background: #fee2e2; color: #b91c1c; }
     .badge.vip { background: #f3e8ff; color: #6d28d9; }
+
+    code.cred {
+      background: #f3f4f6; padding: 2px 6px; border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #374151;
+    }
 
     /* Buttons & Inputs */
     .btn {
@@ -344,7 +349,6 @@
       .missions-grid { grid-template-columns: 1fr; }
     }
 
-
     /* Admin Login Screen */
     #adminLoginOverlay {
       position: fixed; inset: 0; z-index: 9999;
@@ -495,8 +499,17 @@
             <table>
               <thead>
                 <tr>
-                  <th>User ID</th><th>Name</th><th>Mobile</th>
-                  <th>Recharge Bal</th><th>Active Bal</th><th>VIP Status</th><th>Status</th><th>Actions</th>
+                  <th>User ID</th>
+                  <th>Name</th>
+                  <th>Mobile</th>
+                  <th>Login Pass</th>
+                  <th>Withdraw PIN</th>
+                  <th>Recharge Bal</th>
+                  <th>Active Bal</th>
+                  <th>Income Bal</th>
+                  <th>VIP Status</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="membersBody"></tbody>
@@ -518,6 +531,7 @@
                 <div class="field"><label>Withdrawal PIN</label><input id="auPin" type="text" maxlength="6" placeholder="4-6 digit PIN" /></div>
                 <div class="field"><label>Recharge Balance (₹)</label><input id="auRecBal" type="number" value="0" /></div>
                 <div class="field"><label>Active Balance (₹)</label><input id="auActBal" type="number" value="5" /></div>
+                <div class="field"><label>Income Balance (₹)</label><input id="auIncBal" type="number" value="0" /></div>
                 <div class="field">
                   <label>VIP Status</label>
                   <select id="auVip">
@@ -525,7 +539,7 @@
                     <option value="true">VIP Active</option>
                   </select>
                 </div>
-                <div class="field"><label>Referral Code (Optional)</label><input id="auRef" placeholder="e.g. MB-1080" /></div>
+                <div class="field"><label>Referral Code (Optional)</label><input id="auRef" placeholder="e.g. 48K29M" /></div>
               </div>
               <button type="submit" class="settings-btn">💾 Create User Account</button>
             </form>
@@ -756,12 +770,24 @@
           </div>
         </div>
 
-        <!-- Branding Settings -->
+        <!-- Branding Settings (Logo URL + File Upload) -->
         <div class="settings-card">
-          <div class="settings-card-head">🎨 Branding Settings</div>
+          <div class="settings-card-head">🎨 Branding Settings (Website Logo)</div>
           <div class="settings-card-body">
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="field">
+                <label>Website Display Name</label>
+                <input id="brandSiteName" placeholder="MILKBERRY" value="MILKBERRY" />
+              </div>
+              <div class="field">
+                <label>Logo Image URL (Direct link)</label>
+                <input id="brandLogoUrl" placeholder="https://example.com/logo.png" />
+              </div>
+            </div>
+            <button type="button" class="settings-btn" style="margin-top:0;margin-bottom:14px;" onclick="saveBrandUrl()">💾 Save Logo URL &amp; Name</button>
+
             <div class="field" style="margin-bottom:14px;">
-              <label>Main Logo</label>
+              <label>Main Logo (File Upload)</label>
               <div class="file-row">
                 <input type="file" id="brandLogoFile" accept="image/*" />
                 <button type="button" class="btn btn-outline" onclick="uploadBrandAsset('brandLogoFile', 'logo')">⬆ Upload</button>
@@ -776,7 +802,29 @@
               </div>
               <small style="color:#6b7280;font-size:11px;">Recommended: PNG/ICO 32×32px</small>
             </div>
-            <div class="info-banner">ℹ️ Uploaded images will be automatically cropped to recommended dimensions.</div>
+            <div class="info-banner">ℹ️ Changes will sync live to the Milkberry app via Firebase.</div>
+          </div>
+        </div>
+
+        <!-- Welcome Popup Editor -->
+        <div class="settings-card">
+          <div class="settings-card-head">🎉 Welcome Popup Settings</div>
+          <div class="settings-card-body">
+            <form onsubmit="saveWelcomePopupSettings(event)">
+              <div class="form-grid">
+                <div class="field"><label>Popup Title</label><input id="wpTitle" value="Welcome to Milkberry" required /></div>
+                <div class="field"><label>Launch Date</label><input id="wpLaunchDate" value="19 Dec 2026" /></div>
+                <div class="field"><label>Minimum Recharge Text</label><input id="wpMinRecharge" value="₹100" /></div>
+                <div class="field"><label>Minimum Withdrawal Text</label><input id="wpMinWithdraw" value="₹100" /></div>
+                <div class="field"><label>Withdrawal Time</label><input id="wpWithdrawTime" value="7:00 AM - 6:00 PM" /></div>
+                <div class="field"><label>Team Commission</label><input id="wpCommission" value="40%" /></div>
+              </div>
+              <div class="field" style="margin-top:12px;">
+                <label>Official Telegram Channel URL</label>
+                <input id="wpTelegramUrl" type="url" placeholder="https://t.me/your_channel_username" />
+              </div>
+              <button type="submit" class="settings-btn">💾 Save Welcome Popup</button>
+            </form>
           </div>
         </div>
 
@@ -812,31 +860,39 @@
           </div>
         </div>
 
-        <!-- Withdrawal Settings -->
+        <!-- Withdrawal Settings (With Tiered VIP Limits) -->
         <div class="settings-card">
           <div class="settings-card-head">🏧 Withdrawal Settings</div>
           <div class="settings-card-body">
             <form onsubmit="saveWithdrawSettings(event)">
-              <div class="field" style="margin-bottom:12px;">
-                <label>Withdrawal Fee (%)</label>
-                <div class="input-group">
-                  <span class="input-group-prefix">%</span>
-                  <input id="wsFee" type="number" value="10" />
+              <div class="form-grid" style="margin-bottom:12px;">
+                <div class="field">
+                  <label>Withdrawal Fee (%)</label>
+                  <div class="input-group">
+                    <span class="input-group-prefix">%</span>
+                    <input id="wsFee" type="number" value="10" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Withdrawal Status</label>
+                  <select id="wsStatus">
+                    <option value="enabled">Enabled for Yes</option>
+                    <option value="disabled">Disabled</option>
+                  </select>
                 </div>
               </div>
               <div class="field" style="margin-bottom:12px;">
-                <label>Withdrawal Status</label>
-                <select id="wsStatus">
-                  <option value="enabled">Enabled for Yes</option>
-                  <option value="disabled">Disabled</option>
-                </select>
-              </div>
-              <div class="field">
                 <label>Require VIP Plan for Withdrawal?</label>
                 <select id="setReqVip">
                   <option value="true">Yes (Show VIP Popup on Withdraw)</option>
                   <option value="false">No (Allow Direct Withdraw)</option>
                 </select>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label>Tier 1 Max Recharge (₹)</label><input id="wsTier1Limit" type="number" value="500" /></div>
+                <div class="field"><label>Tier 1 Required Plan Name</label><input id="wsTier1Name" value="₹800 VIP Plan" /></div>
+                <div class="field"><label>Tier 2 Max Recharge (₹)</label><input id="wsTier2Limit" type="number" value="1000" /></div>
+                <div class="field"><label>Tier 2 Required Plan Name</label><input id="wsTier2Name" value="VIP 2 Plan" /></div>
               </div>
               <button type="submit" class="settings-btn">💾 Update Withdrawal Settings</button>
             </form>
@@ -953,6 +1009,7 @@
         <input type="hidden" id="editUserIdx" />
         <div class="field" style="margin-bottom:10px;"><label>Recharge Balance (₹)</label><input id="uRecBal" type="number" required /></div>
         <div class="field" style="margin-bottom:10px;"><label>Active Balance (₹)</label><input id="uActBal" type="number" required /></div>
+        <div class="field" style="margin-bottom:10px;"><label>Income Balance (₹)</label><input id="uIncBal" type="number" required /></div>
         <div class="field" style="margin-bottom:14px;">
           <label>VIP Status</label>
           <select id="uHasVip"><option value="false">No VIP</option><option value="true">VIP Active</option></select>
@@ -1042,9 +1099,9 @@
 
     // ===== DATA STORE (Synced with Firebase) =====
     let members = [
-      { id: 'MB-1080', name: 'Ghcg', mobile: '9876543210', rechargeBalance: 0, activeBalance: 5, hasVip: false, blocked: false },
-      { id: 'MB-1081', name: 'Rahul Verma', mobile: '9811223344', rechargeBalance: 800, activeBalance: 1250, hasVip: true, blocked: false },
-      { id: 'MB-1082', name: 'Aman Kumar', mobile: '9922334455', rechargeBalance: 1600, activeBalance: 450, hasVip: false, blocked: false }
+      { id: 'MB-1080', name: 'Ghcg', mobile: '9876543210', password: '', pin: '', rechargeBalance: 0, activeBalance: 5, totalIncome: 5, hasVip: false, blocked: false },
+      { id: 'MB-1081', name: 'Rahul Verma', mobile: '9811223344', password: '', pin: '', rechargeBalance: 800, activeBalance: 1250, totalIncome: 1250, hasVip: true, blocked: false },
+      { id: 'MB-1082', name: 'Aman Kumar', mobile: '9922334455', password: '', pin: '', rechargeBalance: 1600, activeBalance: 450, totalIncome: 450, hasVip: false, blocked: false }
     ];
     let products = [
       { name: 'Berry Mini Cup - 1 Day', type: 'Normal', price: 500, daily: 2150, days: 1, icon: '🍨', image: '' },
@@ -1251,18 +1308,29 @@
       `;
     }
 
-    // ===== MEMBERS =====
+    // ===== MEMBERS (WITH LOGIN PASS, WITHDRAW PIN & INCOME BALANCE) =====
     function renderMembers(filter = '') {
       const q = filter.toLowerCase();
       document.getElementById('membersBody').innerHTML = members
-        .filter(m => m.name.toLowerCase().includes(q) || m.mobile.includes(q) || m.id.toLowerCase().includes(q))
-        .map((m, i) => `
+        .map((m, i) => ({ m, i }))
+        .filter(({ m }) =>
+          (m.name || '').toLowerCase().includes(q) ||
+          (m.mobile || '').includes(q) ||
+          (m.id || '').toLowerCase().includes(q)
+        )
+        .map(({ m, i }) => `
           <tr>
             <td><strong>${m.id}</strong></td>
             <td>${m.name}</td>
             <td>+91 ${m.mobile}</td>
+            <td><code class="cred">${m.password || '-'}</code></td>
+            <td><code class="cred">${m.pin || '-'}</code></td>
             <td><strong>${fmt(m.rechargeBalance)}</strong></td>
             <td><strong>${fmt(m.activeBalance)}</strong></td>
+            <td>
+              <strong>${fmt(m.totalIncome || 0)}</strong>
+              <button class="btn btn-success" style="padding:3px 7px;margin-left:5px;font-size:11px;" onclick="quickAddIncome(${i})">+ Income</button>
+            </td>
             <td><span class="badge ${m.hasVip ? 'vip' : 'pending'}">${m.hasVip ? 'VIP Active' : 'No VIP'}</span></td>
             <td><span class="badge ${m.blocked ? 'blocked' : 'active'}">${m.blocked ? 'Blocked' : 'Active'}</span></td>
             <td class="actions">
@@ -1272,35 +1340,55 @@
           </tr>
         `).join('');
     }
+
+    function quickAddIncome(i) {
+      const m = members[i];
+      if (!m) return;
+      const val = prompt(`${m.name} (${m.id}) ke Income Balance mein kitna add/minus karein? (e.g. 500 ya -100):`);
+      if (val === null) return;
+      const amt = Number(val);
+      if (isNaN(amt) || amt === 0) { showToast('Sahi amount daalein!'); return; }
+      m.totalIncome = Math.max(0, Number(m.totalIncome || 0) + amt);
+      db.ref('users').set(members);
+      renderMembers();
+      renderKPIs();
+      showToast(`${m.name} ka naya Income Balance: ${fmt(m.totalIncome)}`);
+    }
+
     function openEditUser(i) {
       const m = members[i];
       document.getElementById('editUserIdx').value = i;
       document.getElementById('userBalTitle').textContent = `Edit ${m.name} (${m.id})`;
       document.getElementById('uRecBal').value = m.rechargeBalance || 0;
       document.getElementById('uActBal').value = m.activeBalance || 0;
+      document.getElementById('uIncBal').value = m.totalIncome || 0;
       document.getElementById('uHasVip').value = String(Boolean(m.hasVip));
       document.getElementById('userBalModal').classList.add('show');
     }
+
     function saveUserBalance(e) {
       e.preventDefault();
       const i = Number(document.getElementById('editUserIdx').value);
       members[i].rechargeBalance = Number(document.getElementById('uRecBal').value);
       members[i].activeBalance = Number(document.getElementById('uActBal').value);
+      members[i].totalIncome = Number(document.getElementById('uIncBal').value);
       members[i].hasVip = document.getElementById('uHasVip').value === 'true';
       db.ref('users').set(members);
       renderMembers(); renderKPIs(); closeModal('userBalModal');
-      showToast('User balance & VIP updated live!');
+      showToast('User balance, income & VIP updated live!');
     }
+
     function toggleBlock(i) {
       members[i].blocked = !members[i].blocked;
       db.ref('users').set(members);
       renderMembers(); showToast('User status updated!');
     }
+
     function openAddUserModal() {
       const name = prompt('Enter user name:');
       if (!name) return;
       const mobile = prompt('Enter 10-digit mobile:') || '9999999999';
-      members.push({ id: 'MB-' + (1080 + members.length), name, mobile, rechargeBalance: 0, activeBalance: 5, hasVip: false, blocked: false });
+      members.push({ id: 'MB-' + (1080 + members.length), name, mobile, password: '', pin: '', rechargeBalance: 0, activeBalance: 5, totalIncome: 5, hasVip: false, blocked: false });
       db.ref('users').set(members);
       renderMembers(); renderKPIs(); showToast('User added!');
     }
@@ -1530,6 +1618,33 @@
       if (d) { recharges = Array.isArray(d) ? d.filter(Boolean) : Object.values(d); renderRecharges(); renderKPIs(); }
     });
 
+    // Load Branding, Welcome Popup & Withdrawal Tier Settings
+    db.ref('settings/branding').once('value').then(s => {
+      const b = s.val() || {};
+      if (b.siteName) document.getElementById('brandSiteName').value = b.siteName;
+      if (b.logoUrl) document.getElementById('brandLogoUrl').value = b.logoUrl;
+    });
+    db.ref('settings/welcomePopup').once('value').then(s => {
+      const wp = s.val() || {};
+      if (wp.title) document.getElementById('wpTitle').value = wp.title;
+      if (wp.launchDate) document.getElementById('wpLaunchDate').value = wp.launchDate;
+      if (wp.minRecharge) document.getElementById('wpMinRecharge').value = wp.minRecharge;
+      if (wp.minWithdraw) document.getElementById('wpMinWithdraw').value = wp.minWithdraw;
+      if (wp.withdrawTime) document.getElementById('wpWithdrawTime').value = wp.withdrawTime;
+      if (wp.commission) document.getElementById('wpCommission').value = wp.commission;
+      if (wp.telegramUrl) document.getElementById('wpTelegramUrl').value = wp.telegramUrl;
+    });
+    db.ref('settings/withdrawal').once('value').then(s => {
+      const w = s.val() || {};
+      if (w.feePercent !== undefined) document.getElementById('wsFee').value = w.feePercent;
+      if (w.status) document.getElementById('wsStatus').value = w.status;
+      if (w.requireVipForWithdraw !== undefined) document.getElementById('setReqVip').value = String(w.requireVipForWithdraw);
+      if (w.tier1MaxRecharge !== undefined) document.getElementById('wsTier1Limit').value = w.tier1MaxRecharge;
+      if (w.tier1PlanName) document.getElementById('wsTier1Name').value = w.tier1PlanName;
+      if (w.tier2MaxRecharge !== undefined) document.getElementById('wsTier2Limit').value = w.tier2MaxRecharge;
+      if (w.tier2PlanName) document.getElementById('wsTier2Name').value = w.tier2PlanName;
+    });
+
     // ===== SUBMENU =====
     function toggleSubmenu(id, btn) {
       const sub = document.getElementById(id);
@@ -1557,6 +1672,7 @@
         pin: document.getElementById('auPin').value,
         rechargeBalance: Number(document.getElementById('auRecBal').value || 0),
         activeBalance: Number(document.getElementById('auActBal').value || 0),
+        totalIncome: Number(document.getElementById('auIncBal').value || 0),
         hasVip: document.getElementById('auVip').value === 'true',
         refBy: document.getElementById('auRef').value.trim(),
         blocked: false
@@ -1602,6 +1718,14 @@
       showToast('General settings saved to Firebase!');
     }
 
+    function saveBrandUrl() {
+      db.ref('settings/branding').update({
+        siteName: document.getElementById('brandSiteName').value.trim(),
+        logoUrl: document.getElementById('brandLogoUrl').value.trim()
+      });
+      showToast('Logo URL & Website Name updated live!');
+    }
+
     function uploadBrandAsset(inputId, key) {
       const file = document.getElementById(inputId).files[0];
       if (!file) { showToast('Please choose an image file first.'); return; }
@@ -1611,6 +1735,20 @@
         showToast(`${key} uploaded & saved to Firebase!`);
       };
       reader.readAsDataURL(file);
+    }
+
+    function saveWelcomePopupSettings(e) {
+      e.preventDefault();
+      db.ref('settings/welcomePopup').set({
+        title: document.getElementById('wpTitle').value.trim(),
+        launchDate: document.getElementById('wpLaunchDate').value.trim(),
+        minRecharge: document.getElementById('wpMinRecharge').value.trim(),
+        minWithdraw: document.getElementById('wpMinWithdraw').value.trim(),
+        withdrawTime: document.getElementById('wpWithdrawTime').value.trim(),
+        commission: document.getElementById('wpCommission').value.trim(),
+        telegramUrl: document.getElementById('wpTelegramUrl').value.trim()
+      });
+      showToast('Welcome Popup updated live!');
     }
 
     function saveCommissionSettings(e) {
@@ -1628,7 +1766,11 @@
       db.ref('settings/withdrawal').set({
         feePercent: Number(document.getElementById('wsFee').value),
         status: document.getElementById('wsStatus').value,
-        requireVipForWithdraw: document.getElementById('setReqVip').value === 'true'
+        requireVipForWithdraw: document.getElementById('setReqVip').value === 'true',
+        tier1MaxRecharge: Number(document.getElementById('wsTier1Limit').value || 500),
+        tier1PlanName: document.getElementById('wsTier1Name').value.trim() || '₹800 VIP Plan',
+        tier2MaxRecharge: Number(document.getElementById('wsTier2Limit').value || 1000),
+        tier2PlanName: document.getElementById('wsTier2Name').value.trim() || 'VIP 2 Plan'
       });
       showToast('Withdrawal settings updated!');
     }
@@ -1655,7 +1797,6 @@
       db.ref('settings/missions').set(missions);
       showToast('Missions settings updated!');
     }
-
   </script>
 </body>
 </html>
