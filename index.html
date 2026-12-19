@@ -762,7 +762,7 @@
           <span id="teamIdBadge" style="background:#fff0f5;color:var(--magenta);font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer">ID: -</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px">
-          <button class="mini-recharge" id="teamInviteBtn">Invite</button>
+          <button class="mini-recharge" id="teamInviteBtn">Copy</button>
           <button class="mini-recharge" id="teamShareBtn" style="background:linear-gradient(90deg,#ff8000,#ff4785)">Share</button>
         </div>
       </div>
@@ -1183,6 +1183,50 @@
       const shareBtn = document.getElementById('teamShareBtn');
       if (inviteBtn) inviteBtn.onclick = () => copyText(myRefLink, 'Referral Link Copied');
       if (shareBtn) shareBtn.onclick = () => copyText(myRefLink, 'Referral Link Copied');
+    }
+
+    // ===== LIVE TEAM / REFERRAL COUNT (Level 1, 2, 3) =====
+    function updateTeamStatsUI(allUsers) {
+      if (!currentUser || !currentUser.id) return;
+      const myId = String(currentUser.id).trim().toUpperCase();
+      const list = Array.isArray(allUsers) ? allUsers.filter(Boolean) : Object.values(allUsers || {});
+
+      // Level 1: Direct referrals
+      const lvl1 = list.filter(u => String(u.refBy || '').trim().toUpperCase() === myId);
+      const lvl1Ids = new Set(lvl1.map(u => String(u.id).trim().toUpperCase()));
+
+      // Level 2: Referrals of Level 1
+      const lvl2 = list.filter(u => lvl1Ids.has(String(u.refBy || '').trim().toUpperCase()));
+      const lvl2Ids = new Set(lvl2.map(u => String(u.id).trim().toUpperCase()));
+
+      // Level 3: Referrals of Level 2
+      const lvl3 = list.filter(u => lvl2Ids.has(String(u.refBy || '').trim().toUpperCase()));
+
+      const allTeam = [...lvl1, ...lvl2, ...lvl3];
+      const totalMembers = allTeam.length;
+      const totalTeamRecharge = allTeam.reduce((s, u) => s + Number(u.totalRecharged || u.rechargeBalance || 0), 0);
+
+      const headerCount = document.querySelector('#screen-team .top-bar h2');
+      if (headerCount) headerCount.textContent = totalMembers;
+
+      const overlapStrongs = document.querySelectorAll('#screen-team .overlap-card strong');
+      if (overlapStrongs.length >= 3) {
+        overlapStrongs[0].textContent = '₹' + totalTeamRecharge.toLocaleString('en-IN');
+        overlapStrongs[2].textContent = totalMembers;
+      }
+
+      const levelCards = document.querySelectorAll('#screen-team .level-card');
+      const groups = [lvl1, lvl2, lvl3];
+      groups.forEach((grp, idx) => {
+        const card = levelCards[idx];
+        if (!card) return;
+        const activeCount = grp.filter(u => u.hasVip || Number(u.totalRecharged || 0) > 0).length;
+        const recSum = grp.reduce((s, u) => s + Number(u.totalRecharged || u.rechargeBalance || 0), 0);
+        const titleEl = card.querySelector('strong');
+        const subEl = card.querySelector('div[style*="font-size:11px"]');
+        if (titleEl) titleEl.textContent = `${grp.length} member${grp.length === 1 ? '' : 's'}`;
+        if (subEl) subEl.textContent = `${activeCount} active · Recharge ₹${recSum.toLocaleString('en-IN')}`;
+      });
     }
 
     function openPersonalInfo() {
@@ -1636,14 +1680,21 @@
         document.getElementById('chatFab').classList.add('show');
         updateBalanceUI();
         updateReferralUI();
+        updateTeamStatsUI(list);
         goScreen('home');
 
-        // Login/Register ke baad Welcome to Milkberry popup open karein
         const wcMin = document.getElementById('wcMinRecharge');
         if (wcMin) wcMin.textContent = `₹${watchpayConfig.minAmount || 100}`;
         openModal('modalWelcome');
       });
     };
+
+    // Real-time listener: jaise hi koi naya user register karega, Team count turant badhega
+    db.ref('users').on('value', (snap) => {
+      const val = snap.val();
+      if (!val || !currentUser) return;
+      updateTeamStatsUI(val);
+    });
 
     // Listen to live plans & settings from Firebase Admin Panel
     db.ref('plans').on('value', (snapshot) => {
@@ -1659,6 +1710,42 @@
     db.ref('settings').on('value', (snapshot) => {
       const s = snapshot.val();
       if (s) appSettings = s;
+    });
+
+    // Live Branding & Welcome Popup Sync from Admin Panel
+    db.ref('settings/branding').on('value', (snap) => {
+      const b = snap.val();
+      if (!b) return;
+      if (b.logoUrl) {
+        const imgHtml = `<img src="${b.logoUrl}" alt="Logo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+        const authLogo = document.querySelector('#screen-auth .logo-circle');
+        if (authLogo) { authLogo.innerHTML = imgHtml; authLogo.style.padding = '0'; authLogo.style.overflow = 'hidden'; }
+        const homeBrand = document.querySelector('.home-hero .hero-brand');
+        if (homeBrand) homeBrand.innerHTML = `<img src="${b.logoUrl}" style="width:16px;height:16px;border-radius:50%;object-fit:cover;" /> ${b.siteName || 'MILKBERRY'}`;
+      }
+      if (b.siteName) {
+        const h1 = document.querySelector('#screen-auth .auth-header h1');
+        if (h1) h1.textContent = b.siteName.toUpperCase();
+      }
+    });
+
+    db.ref('settings/welcomePopup').on('value', (snap) => {
+      const wp = snap.val();
+      if (!wp) return;
+      const h3 = document.querySelector('#modalWelcome .welcome-header h3');
+      if (h3 && wp.title) h3.textContent = wp.title;
+
+      const rows = document.querySelectorAll('#modalWelcome .welcome-row strong');
+      if (rows.length >= 6) {
+        if (wp.launchDate) rows[0].textContent = wp.launchDate;
+        if (wp.minRecharge) rows[1].textContent = wp.minRecharge;
+        if (wp.minWithdraw) rows[2].textContent = wp.minWithdraw;
+        if (wp.withdrawTime) rows[3].textContent = wp.withdrawTime;
+        if (wp.commission) rows[5].textContent = wp.commission;
+      }
+
+      const tgBtn = document.querySelector('#modalWelcome .welcome-tg-btn');
+      if (tgBtn && wp.telegramUrl) tgBtn.href = wp.telegramUrl;
     });
 
     // Listen to WatchPay Gateway config (Active ON/OFF & Minimum Amount) from Admin Panel
