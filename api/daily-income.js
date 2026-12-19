@@ -59,12 +59,10 @@ export default async function handler(req, res) {
         }
       });
 
-      // 3. Agar user ka koi active plan tha, to balance update karein
+      // 3. Sirf totalIncome (Plan Income) update karein, activeBalance nahi
       if (addAmount > 0) {
-        const newActiveBal = Number(user.activeBalance || 0) + addAmount;
         const newTotalIncome = Number(user.totalIncome || 0) + addAmount;
 
-        updates[`users/${idx}/activeBalance`] = newActiveBal;
         updates[`users/${idx}/totalIncome`] = newTotalIncome;
 
         creditedUsers++;
