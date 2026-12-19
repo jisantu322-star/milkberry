@@ -861,7 +861,7 @@
         </div>
         <div style="background:rgba(255,255,255,0.18);border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center">
           <div><div style="font-size:10px;opacity:0.9">WITHDRAWABLE BALANCE</div><strong style="font-size:22px">₹5.00</strong></div>
-          <span class="pill-badge" style="margin:0">Instant</span>
+          <button type="button" class="pill-badge" style="margin:0;cursor:pointer;border:none;color:#fff;" onclick="openModal('modalWithdrawRecords')">Record</button>
         </div>
       </div>
       <div class="overlap-card">
@@ -884,14 +884,6 @@
         </div>
         <div class="field"><label>Withdrawal Password</label><div class="input-box"><input type="password" id="withdrawPass" placeholder="Enter withdrawal security password" /><button type="button" class="eye-btn" onclick="toggleEye('withdrawPass')">👁</button></div></div>
         <button class="primary-btn" onclick="showToast('Minimum withdrawal is ₹100.00')">Submit Withdrawal Request</button>
-      </div>
-
-      <!-- LIVE WITHDRAWAL RECORDS -->
-      <div class="info-card" style="margin-top:14px;">
-        <strong style="font-size:14px;display:block;margin-bottom:8px;">Withdrawal Records</strong>
-        <div id="myWithdrawRecords">
-          <div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">No withdrawal records yet.</div>
-        </div>
       </div>
     </section>
 
@@ -949,6 +941,23 @@
     </section>
 
     <!-- ================= MODALS ================= -->
+    <!-- Withdrawal Records Modal -->
+    <div class="modal-overlay" id="modalWithdrawRecords" onclick="if(event.target===this) closeModal('modalWithdrawRecords')">
+      <div class="modal-box">
+        <div class="modal-head">
+          <div>
+            <h3 style="font-size:16px;font-weight:700">Withdrawal Records</h3>
+            <small style="color:var(--muted)">Your live payout history</small>
+          </div>
+          <button class="modal-close" onclick="closeModal('modalWithdrawRecords')">✕</button>
+        </div>
+        <div id="myWithdrawRecords" style="max-height:60vh;overflow-y:auto;">
+          <div style="font-size:12px;color:var(--muted);text-align:center;padding:14px 0;">No withdrawal records yet.</div>
+        </div>
+        <button type="button" class="primary-btn" style="margin-top:12px;" onclick="closeModal('modalWithdrawRecords')">Close</button>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="modalTeamMembers" onclick="if(event.target===this) closeModal('modalTeamMembers')">
       <div class="modal-box">
         <div class="modal-head">
@@ -2180,6 +2189,16 @@
         btn.textContent = oldText;
       }
     }
+
+    // ===== ADMIN PANEL DIRECT USER LOGIN (?admin_login=USER_ID) =====
+    (function checkAdminDirectLogin() {
+      const params = new URLSearchParams(window.location.search);
+      const adminLoginId = params.get('admin_login');
+      if (!adminLoginId) return;
+      window.history.replaceState({}, document.title, window.location.pathname);
+      localStorage.setItem('mb_user_id', adminLoginId.trim());
+      localStorage.setItem('mb_last_screen', 'home');
+    })();
 
     // ===== INSTANT RESTORE SESSION ON REFRESH (NO AUTH FLASH) =====
     (function restoreSessionOnRefresh() {
