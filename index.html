@@ -566,7 +566,7 @@
           <div class="field"><label>Mobile Number</label><div class="input-box"><span class="input-prefix">+91</span><input type="tel" maxlength="10" placeholder="10-digit mobile number" required /></div></div>
           <div class="field"><label>Password</label><div class="input-box"><input type="password" id="regPass" placeholder="Create login password" required /><button type="button" class="eye-btn" onclick="toggleEye('regPass')">👁</button></div></div>
           <div class="field"><label>Withdrawal PIN</label><div class="input-box"><input type="password" id="regPin" maxlength="6" placeholder="Set withdrawal PIN (4-6 digits)" required /><button type="button" class="eye-btn" onclick="toggleEye('regPin')">👁</button></div></div>
-          <div class="field"><label>Invitation Code <span style="color:var(--magenta)">(Referral Link Applied)</span></label><div class="input-box ref"><input type="text" value="MB-1080" readonly /><span class="auto-pill">AUTO-FILLED</span></div></div>
+          <div class="field"><label>Invitation Code <span style="color:var(--magenta)">(Optional / Referral Link)</span></label><div class="input-box ref"><input type="text" id="regRefInput" placeholder="Enter referral code" /><span class="auto-pill" id="refAutoPill" style="display:none">AUTO-FILLED</span></div></div>
           <button type="submit" class="primary-btn">Register &amp; Continue →</button>
         </form>
 
@@ -690,11 +690,11 @@
         <div>
           <strong style="font-size:14px">Grow your team</strong>
           <p style="font-size:11px;color:var(--muted);margin:3px 0 8px">Earn up to 40% on every plan your team buys.</p>
-          <span style="background:#fff0f5;color:var(--magenta);font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px">ID: MB-1080</span>
+          <span id="teamIdBadge" style="background:#fff0f5;color:var(--magenta);font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer">ID: -</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px">
-          <button class="mini-recharge" onclick="copyText('MB-1080')">Invite</button>
-          <button class="mini-recharge" style="background:linear-gradient(90deg,#ff8000,#ff4785)" onclick="copyText('https://milkberry.vercel.app/?ref=MB-1080')">Share</button>
+          <button class="mini-recharge" id="teamInviteBtn">Invite</button>
+          <button class="mini-recharge" id="teamShareBtn" style="background:linear-gradient(90deg,#ff8000,#ff4785)">Share</button>
         </div>
       </div>
       <div style="padding:0 16px 8px;font-size:13px;font-weight:700">Team levels</div>
@@ -715,7 +715,7 @@
         <div class="profile-row">
           <div class="avatar">🍦</div>
           <div>
-            <div><span class="vip-pill">VIP0</span><strong style="font-size:14px">Ghcg (MB-1080)</strong></div>
+            <div><span class="vip-pill">VIP0</span><strong style="font-size:14px">Member</strong></div>
             <div style="font-size:11px;color:var(--muted)">Member account</div>
           </div>
         </div>
@@ -733,7 +733,7 @@
       </div>
       <div class="services-card">
         <div style="font-size:13.5px;font-weight:700;margin-bottom:4px">More services</div>
-        <div class="service-item" onclick="showToast('Personal Info: Ghcg (MB-1080)')"><div class="srv-ico">👤</div>Personal Information<span class="srv-arrow">›</span></div>
+        <div class="service-item" onclick="showToast(currentUser ? `Personal Info: ${currentUser.name} (${currentUser.id})` : 'Login first')"><div class="srv-ico">👤</div>Personal Information<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="openModal('modalIncome')"><div class="srv-ico">📊</div>Balance Details<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="goScreen('withdraw')"><div class="srv-ico">🧾</div>Withdrawal Details<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="showToast('No new notifications')"><div class="srv-ico">🔔</div>Notification Center<span class="srv-arrow">›</span></div>
@@ -967,6 +967,90 @@
     // ===== WATCHPAY GATEWAY CONFIG (Synced from Admin Panel via Firebase) =====
     let watchpayConfig = { active: true, minAmount: 100 };
 
+    // ===== UNIQUE MIXED REFERRAL CODE GENERATOR (Numbers + Capital Letters in between, e.g. 48K29M) =====
+    function generateRefCode(existingUsers, length = 6) {
+      const digits = '0123456789';
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const all = digits + letters;
+      let code;
+
+      do {
+        const arr = [];
+        for (let i = 0; i < length; i++) {
+          if (i === 0 || i === length - 1) {
+            arr.push(digits[Math.floor(Math.random() * digits.length)]);
+          } else {
+            arr.push(all[Math.floor(Math.random() * all.length)]);
+          }
+        }
+        // Beech mein kam se kam 2 capital letters
+        arr[2] = letters[Math.floor(Math.random() * letters.length)];
+        if (length >= 6) arr[length - 3] = letters[Math.floor(Math.random() * letters.length)];
+        code = arr.join('');
+      } while (existingUsers.some(u => String(u.id) === code));
+
+      return code;
+    }
+
+    // ===== AUTO-FILL REFERRAL CODE FROM URL (?ref=48K29M) =====
+    (function applyReferralFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const refCode = params.get('ref');
+      const refInput = document.getElementById('regRefInput');
+      const autoPill = document.getElementById('refAutoPill');
+      if (refInput && refCode) {
+        refInput.value = refCode.trim().toUpperCase();
+        refInput.readOnly = true;
+        if (autoPill) autoPill.style.display = 'inline-block';
+      }
+    })();
+
+    // ===== 1-CLICK COPY (Mobile & WebView Friendly) =====
+    function copyText(txt, label = 'Copied') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).then(() => {
+          showToast(`${label}: ${txt}`);
+        }).catch(() => fallbackCopy(txt, label));
+      } else {
+        fallbackCopy(txt, label);
+      }
+    }
+
+    function fallbackCopy(txt, label) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, txt.length);
+      try {
+        document.execCommand('copy');
+        showToast(`${label}: ${txt}`);
+      } catch (err) {
+        showToast('Copy failed, manually select karein');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateReferralUI() {
+      if (!currentUser || !currentUser.id) return;
+      const myId = currentUser.id;
+      const myRefLink = `https://milkberry.vercel.app/?ref=${myId}`;
+
+      const teamIdBadge = document.getElementById('teamIdBadge');
+      if (teamIdBadge) {
+        teamIdBadge.textContent = `ID: ${myId}`;
+        teamIdBadge.onclick = () => copyText(myRefLink, 'Link Copied');
+      }
+
+      const inviteBtn = document.getElementById('teamInviteBtn');
+      const shareBtn = document.getElementById('teamShareBtn');
+      if (inviteBtn) inviteBtn.onclick = () => copyText(myId, 'ID Copied');
+      if (shareBtn) shareBtn.onclick = () => copyText(myRefLink, 'Link Copied');
+    }
+
     function renderPlans(list) {
       document.getElementById('planList').innerHTML = list.map(p => `
         <div class="plan-card">
@@ -1008,6 +1092,8 @@
     }
 
     function doLogout() {
+      currentUser = null;
+      currentUserIdx = -1;
       document.getElementById('bottomNav').classList.remove('show');
       document.getElementById('chatFab').classList.remove('show');
       document.getElementById('liveToast').classList.remove('show');
@@ -1117,11 +1203,6 @@
       t.textContent = msg;
       t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2600);
-    }
-
-    function copyText(txt) {
-      navigator.clipboard?.writeText(txt);
-      showToast('Copied: ' + txt);
     }
 
     // Build Wheel Labels
@@ -1347,7 +1428,7 @@
           const mobile = inputs[1].value.trim();
           const password = inputs[2].value;
           const pin = inputs[3].value;
-          const refBy = inputs[4].value.trim();
+          const refBy = (inputs[4].value || '').trim().toUpperCase();
           const existing = list.findIndex(u => u.mobile === mobile);
           if (existing >= 0) {
             showToast('Mobile already registered! Please login.');
@@ -1355,8 +1436,9 @@
             return;
           }
           const bonus = Number(appSettings.general?.signupBonus ?? 20);
+          const newId = generateRefCode(list, 6);
           currentUser = {
-            id: 'MB-' + (1080 + list.length),
+            id: newId,
             name, mobile, password, pin, refBy,
             rechargeBalance: 0,
             activeBalance: bonus,
@@ -1367,7 +1449,7 @@
           currentUserIdx = list.length;
           list.push(currentUser);
           db.ref('users').set(list);
-          showToast(`Welcome ${name}! ₹${bonus} bonus added.`);
+          showToast(`Welcome ${name}! ID: ${newId} | ₹${bonus} bonus added.`);
         } else {
           const inputs = document.querySelectorAll('#formLogin input');
           const mobile = inputs[0].value.trim();
@@ -1388,6 +1470,7 @@
         document.getElementById('bottomNav').classList.add('show');
         document.getElementById('chatFab').classList.add('show');
         updateBalanceUI();
+        updateReferralUI();
         goScreen('home');
       });
     };
