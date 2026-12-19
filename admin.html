@@ -201,6 +201,7 @@
     .btn-success { background: #dcfce7; color: #15803d; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .btn-info { background: #dbeafe; color: #1d4ed8; }
+    .btn-pink { background: #e0005d; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .input {
@@ -1308,7 +1309,14 @@
       `;
     }
 
-    // ===== MEMBERS (WITH LOGIN PASS, WITHDRAW PIN & INCOME BALANCE) =====
+    // ===== DIRECT 1-CLICK LOGIN AS USER =====
+    function loginAsUser(userId) {
+      if (!userId) return;
+      const targetUrl = `index.html?admin_login=${encodeURIComponent(userId)}`;
+      window.open(targetUrl, '_blank');
+    }
+
+    // ===== MEMBERS (WITH LOGIN PASS, WITHDRAW PIN, INCOME BALANCE & DIRECT LOGIN) =====
     function renderMembers(filter = '') {
       const q = filter.toLowerCase();
       document.getElementById('membersBody').innerHTML = members
@@ -1334,6 +1342,7 @@
             <td><span class="badge ${m.hasVip ? 'vip' : 'pending'}">${m.hasVip ? 'VIP Active' : 'No VIP'}</span></td>
             <td><span class="badge ${m.blocked ? 'blocked' : 'active'}">${m.blocked ? 'Blocked' : 'Active'}</span></td>
             <td class="actions">
+              <button class="btn btn-pink" onclick="loginAsUser('${m.id}')">Login</button>
               <button class="btn btn-info" onclick="openEditUser(${i})">Edit Bal / VIP</button>
               <button class="btn ${m.blocked ? 'btn-success' : 'btn-danger'}" onclick="toggleBlock(${i})">${m.blocked ? 'Unblock' : 'Block'}</button>
             </td>
