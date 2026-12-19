@@ -407,6 +407,148 @@
       display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 14px;
     }
 
+    /* Welcome Announcement Modal (Milkberry Theme) */
+    .welcome-modal-box {
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      padding: 0;
+      box-shadow: 0 20px 50px rgba(158, 0, 66, 0.25);
+    }
+    .welcome-header {
+      background: var(--grad);
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+      position: relative;
+    }
+    .welcome-header h3 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .welcome-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .welcome-body { padding: 16px; }
+    .welcome-row {
+      background: #fff5f8;
+      border: 1px solid #ffdbe8;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .welcome-row strong {
+      color: var(--magenta);
+      font-weight: 700;
+    }
+    .welcome-tg-btn {
+      width: 100%;
+      height: 48px;
+      margin-top: 6px;
+      border: none;
+      border-radius: 999px;
+      background: var(--btn-grad);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(195, 0, 78, 0.28);
+      text-decoration: none;
+    }
+
+    /* Confirm Plan Purchase Modal */
+    .confirm-modal-box {
+      width: 100%; max-width: 390px; background: #fff; border-radius: 24px;
+      padding: 20px 18px 18px; position: relative;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+    }
+    .confirm-close {
+      position: absolute; top: 14px; right: 14px;
+      border: none; background: transparent; color: #6b7280;
+      font-size: 20px; cursor: pointer; line-height: 1; padding: 4px;
+    }
+    .confirm-shield {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: #fff0f5; color: var(--magenta);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; margin: 4px auto 10px;
+    }
+    .confirm-title {
+      text-align: center; font-size: 18px; font-weight: 800;
+      color: #1f2937; margin-bottom: 14px;
+    }
+    .confirm-bal-card {
+      background: #f9fafb; border: 1px solid #f0e6ea;
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .confirm-bal-card small { display: block; font-size: 11px; color: #6b7280; margin-bottom: 2px; }
+    .confirm-bal-card strong { font-size: 20px; font-weight: 800; color: #111827; }
+    .coin-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .coin-badge.low { background: #fee2e2; color: #dc2626; }
+    .coin-badge.ok { background: #dcfce7; color: #15803d; }
+    .confirm-warn-box {
+      background: #fff1f2; border: 1px solid #fecdd3; color: #be123c;
+      border-radius: 12px; padding: 10px 12px; font-size: 11.5px; line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .confirm-details-card {
+      background: #f9fafb; border: 1px solid #f0e6ea;
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;
+    }
+    .confirm-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; padding: 5px 0; color: #4b5563;
+    }
+    .confirm-row strong { color: #111827; font-weight: 700; }
+    .confirm-row.total-row {
+      border-top: 1px solid #e5e7eb; margin-top: 6px; padding-top: 10px;
+      font-size: 13.5px;
+    }
+    .confirm-row.total-row strong { color: var(--magenta); font-size: 16px; }
+    .confirm-actions { display: flex; gap: 10px; align-items: center; }
+    .confirm-cancel-btn {
+      flex: 0 0 92px; height: 46px; border: 1.5px solid #e5e7eb;
+      background: #f9fafb; color: #374151; border-radius: 12px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .confirm-action-btn {
+      flex: 1; height: 46px; border: none; border-radius: 12px;
+      background: #059669; color: #fff; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+    }
+    .confirm-action-btn.buy {
+      background: var(--btn-grad);
+      box-shadow: 0 6px 16px rgba(195, 0, 78, 0.26);
+    }
+
     /* ================= BOTTOM NAV & FLOATING CHAT ================= */
     .bottom-nav {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -452,79 +594,6 @@
       font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 120; white-space: nowrap;
     }
     .toast.show { opacity: 1; }
-
-    /* Confirm Plan Purchase Modal */
-    .confirm-modal-box {
-      width: 100%; max-width: 390px; background: #fff; border-radius: 24px;
-      padding: 20px 18px 18px; position: relative;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
-    }
-    .confirm-close {
-      position: absolute; top: 14px; right: 14px;
-      border: none; background: transparent; color: #6b7280;
-      font-size: 20px; cursor: pointer; line-height: 1; padding: 4px;
-    }
-    .confirm-shield {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: #fff0f5; color: var(--magenta);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 26px; margin: 4px auto 10px;
-    }
-    .confirm-title {
-      text-align: center; font-size: 18px; font-weight: 800;
-      color: #1f2937; margin-bottom: 14px;
-    }
-    .confirm-bal-card {
-      background: #f9fafb; border: 1px solid #f0e6ea;
-      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .confirm-bal-card small {
-      display: block; font-size: 11px; color: #6b7280; margin-bottom: 2px;
-    }
-    .confirm-bal-card strong {
-      font-size: 20px; font-weight: 800; color: #111827;
-    }
-    .coin-badge {
-      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-    }
-    .coin-badge.low { background: #fee2e2; color: #dc2626; }
-    .coin-badge.ok { background: #dcfce7; color: #15803d; }
-    .confirm-warn-box {
-      background: #fff1f2; border: 1px solid #fecdd3; color: #be123c;
-      border-radius: 12px; padding: 10px 12px; font-size: 11.5px; line-height: 1.45;
-      margin-bottom: 12px;
-    }
-    .confirm-details-card {
-      background: #f9fafb; border: 1px solid #f0e6ea;
-      border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;
-    }
-    .confirm-row {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 12.5px; padding: 5px 0; color: #4b5563;
-    }
-    .confirm-row strong { color: #111827; font-weight: 700; }
-    .confirm-row.total-row {
-      border-top: 1px solid #e5e7eb; margin-top: 6px; padding-top: 10px;
-      font-size: 13.5px;
-    }
-    .confirm-row.total-row strong { color: var(--magenta); font-size: 16px; }
-    .confirm-actions { display: flex; gap: 10px; align-items: center; }
-    .confirm-cancel-btn {
-      flex: 0 0 92px; height: 46px; border: 1.5px solid #e5e7eb;
-      background: #f9fafb; color: #374151; border-radius: 12px;
-      font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .confirm-action-btn {
-      flex: 1; height: 46px; border: none; border-radius: 12px;
-      background: #059669; color: #fff; font-size: 13.5px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
-      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
-    }
-    .confirm-action-btn.buy {
-      background: var(--btn-grad);
-      box-shadow: 0 6px 16px rgba(195, 0, 78, 0.26);
-    }
   </style>
   <!-- Firebase Realtime Database (Compat SDK) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -733,7 +802,7 @@
       </div>
       <div class="services-card">
         <div style="font-size:13.5px;font-weight:700;margin-bottom:4px">More services</div>
-        <div class="service-item" onclick="showToast(currentUser ? `Personal Info: ${currentUser.name} (${currentUser.id})` : 'Login first')"><div class="srv-ico">👤</div>Personal Information<span class="srv-arrow">›</span></div>
+        <div class="service-item" onclick="openPersonalInfo()"><div class="srv-ico">👤</div>Personal Information<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="openModal('modalIncome')"><div class="srv-ico">📊</div>Balance Details<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="goScreen('withdraw')"><div class="srv-ico">🧾</div>Withdrawal Details<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="showToast('No new notifications')"><div class="srv-ico">🔔</div>Notification Center<span class="srv-arrow">›</span></div>
@@ -842,7 +911,7 @@
         <form id="formPayoutBank" onsubmit="savePayout(event, 'bank')">
           <div class="field">
             <label>Real Name</label>
-            <div class="input-box"><input type="text" id="pdBankName" value="Ghcg" placeholder="Enter account holder name" required /></div>
+            <div class="input-box"><input type="text" id="pdBankName" value="" placeholder="Enter account holder name" required /></div>
           </div>
           <div class="field">
             <label>IFSC Code</label>
@@ -858,7 +927,7 @@
         <form id="formPayoutUpi" style="display:none" onsubmit="savePayout(event, 'upi')">
           <div class="field">
             <label>Real Name</label>
-            <div class="input-box"><input type="text" id="pdUpiName" value="Ghcg" placeholder="Enter account holder name" required /></div>
+            <div class="input-box"><input type="text" id="pdUpiName" value="" placeholder="Enter account holder name" required /></div>
           </div>
           <div class="field">
             <label>UPI ID</label>
@@ -870,6 +939,71 @@
     </section>
 
     <!-- ================= MODALS ================= -->
+    <div class="modal-overlay" id="modalWelcome" onclick="if(event.target===this) closeModal('modalWelcome')">
+      <div class="welcome-modal-box">
+        <div class="welcome-header">
+          <h3>Welcome to Milkberry</h3>
+          <button type="button" class="welcome-close" onclick="closeModal('modalWelcome')">✕</button>
+        </div>
+        <div class="welcome-body">
+          <div class="welcome-row">
+            <span>Launch Date</span>
+            <strong>19 Dec 2026</strong>
+          </div>
+          <div class="welcome-row">
+            <span>Minimum Recharge</span>
+            <strong id="wcMinRecharge">₹100</strong>
+          </div>
+          <div class="welcome-row">
+            <span>Minimum Withdrawal</span>
+            <strong>₹100</strong>
+          </div>
+          <div class="welcome-row">
+            <span>Withdrawal Time</span>
+            <strong>7:00 AM - 6:00 PM</strong>
+          </div>
+          <div class="welcome-row">
+            <span>Daily Income Daily Withdrawal</span>
+            <strong>✓</strong>
+          </div>
+          <div class="welcome-row">
+            <span>Team Commission</span>
+            <strong>40%</strong>
+          </div>
+          <a href="https://t.me/your_channel_username" target="_blank" class="welcome-tg-btn" onclick="closeModal('modalWelcome')">
+            ✈️ Official Channel
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modalPersonalInfo" onclick="if(event.target===this) closeModal('modalPersonalInfo')">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3 style="font-size:17px;font-weight:700">Personal Information</h3>
+          <button class="modal-close" onclick="closeModal('modalPersonalInfo')">✕</button>
+        </div>
+        <div style="background:#f9fafb;border:1px solid #f0e6ea;border-radius:14px;padding:12px 14px;margin-bottom:16px">
+          <div class="confirm-row" style="padding:8px 0;border-bottom:1px solid #f0e6ea">
+            <span>Customer ID</span><strong id="piCustomerId" style="color:var(--magenta)">-</strong>
+          </div>
+          <div class="confirm-row" style="padding:8px 0;border-bottom:1px solid #f0e6ea">
+            <span>Name</span><strong id="piName">-</strong>
+          </div>
+          <div class="confirm-row" style="padding:8px 0;border-bottom:1px solid #f0e6ea">
+            <span>Mobile Number</span><strong id="piMobile">-</strong>
+          </div>
+          <div class="confirm-row" style="padding:8px 0;border-bottom:1px solid #f0e6ea">
+            <span>VIP Tier</span><strong id="piVip" style="color:var(--magenta)">VIP0</strong>
+          </div>
+          <div class="confirm-row" style="padding:8px 0">
+            <span>Referral Code</span><strong id="piRefCode">-</strong>
+          </div>
+        </div>
+        <button type="button" class="primary-btn" onclick="closeModal('modalPersonalInfo')">Done</button>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="modalIncome" onclick="if(event.target===this) closeModal('modalIncome')">
       <div class="modal-box">
         <div class="modal-head"><div><h3 style="font-size:16px">Income Details</h3><small style="color:var(--muted)">Simple plan return ledger</small></div><button class="modal-close" onclick="closeModal('modalIncome')">✕</button></div>
@@ -963,6 +1097,7 @@
     let currentPayType = 'bank';
     let savedBank = null;
     let savedUpi = null;
+    let userSpins = 0;
 
     // ===== WATCHPAY GATEWAY CONFIG (Synced from Admin Panel via Firebase) =====
     let watchpayConfig = { active: true, minAmount: 100 };
@@ -983,7 +1118,6 @@
             arr.push(all[Math.floor(Math.random() * all.length)]);
           }
         }
-        // Beech mein kam se kam 2 capital letters
         arr[2] = letters[Math.floor(Math.random() * letters.length)];
         if (length >= 6) arr[length - 3] = letters[Math.floor(Math.random() * letters.length)];
         code = arr.join('');
@@ -1042,13 +1176,23 @@
       const teamIdBadge = document.getElementById('teamIdBadge');
       if (teamIdBadge) {
         teamIdBadge.textContent = `ID: ${myId}`;
-        teamIdBadge.onclick = () => copyText(myRefLink, 'Link Copied');
+        teamIdBadge.onclick = () => copyText(myRefLink, 'Referral Link Copied');
       }
 
       const inviteBtn = document.getElementById('teamInviteBtn');
       const shareBtn = document.getElementById('teamShareBtn');
-      if (inviteBtn) inviteBtn.onclick = () => copyText(myId, 'ID Copied');
-      if (shareBtn) shareBtn.onclick = () => copyText(myRefLink, 'Link Copied');
+      if (inviteBtn) inviteBtn.onclick = () => copyText(myRefLink, 'Referral Link Copied');
+      if (shareBtn) shareBtn.onclick = () => copyText(myRefLink, 'Referral Link Copied');
+    }
+
+    function openPersonalInfo() {
+      if (!currentUser) { showToast('Please login first!'); return; }
+      document.getElementById('piCustomerId').textContent = currentUser.id || '-';
+      document.getElementById('piName').textContent = currentUser.name || '-';
+      document.getElementById('piMobile').textContent = currentUser.mobile ? `+91 ${currentUser.mobile}` : '-';
+      document.getElementById('piVip').textContent = currentUser.hasVip ? 'VIP1' : 'VIP0';
+      document.getElementById('piRefCode').textContent = currentUser.id || '-';
+      openModal('modalPersonalInfo');
     }
 
     function renderPlans(list) {
@@ -1220,6 +1364,12 @@
 
     let wheelDeg = 0;
     function spinWheel() {
+      if (userSpins <= 0) {
+        showToast('No spins left! Buy any plan to get +1 spin.');
+        return;
+      }
+      userSpins -= 1;
+      document.getElementById('spinsCount').textContent = userSpins;
       wheelDeg += 1440 + Math.floor(Math.random() * 360);
       wheel.style.transform = `rotate(${wheelDeg}deg)`;
       showToast('Spinning wheel...');
@@ -1244,7 +1394,18 @@
     let liveVipPlans = [...vipPlans];
     let currentUser = null;
     let currentUserIdx = -1;
-    let appSettings = { withdrawal: { requireVipForWithdraw: true, feePercent: 10, status: 'enabled' }, general: { signupBonus: 20 } };
+    let appSettings = {
+      withdrawal: {
+        requireVipForWithdraw: true,
+        tier1MaxRecharge: 500,
+        tier1PlanName: '₹800 VIP Plan',
+        tier2MaxRecharge: 1000,
+        tier2PlanName: 'VIP 2 Plan',
+        feePercent: 10,
+        status: 'enabled'
+      },
+      general: { signupBonus: 20 }
+    };
 
     function formatRupee(val) {
       if (typeof val === 'number') return '₹' + val.toLocaleString('en-IN');
@@ -1395,6 +1556,9 @@
       }
 
       currentUser.rechargeBalance = rec - price;
+      userSpins += 1;
+      document.getElementById('spinsCount').textContent = userSpins;
+
       if (String(type).toLowerCase() === 'vip') {
         currentUser.hasVip = true;
       }
@@ -1413,7 +1577,7 @@
       db.ref(`userPlans/${currentUser.id}`).push(planEntry);
       updateBalanceUI();
       closeModal('modalConfirmPlan');
-      showToast(`${name} activated! Daily return: ₹${daily}`);
+      showToast(`${name} activated! Daily return: ₹${daily} (+1 Spin)`);
     }
 
     doLogin = function(e) {
@@ -1441,6 +1605,7 @@
             id: newId,
             name, mobile, password, pin, refBy,
             rechargeBalance: 0,
+            totalRecharged: 0,
             activeBalance: bonus,
             totalIncome: bonus,
             hasVip: false,
@@ -1472,6 +1637,11 @@
         updateBalanceUI();
         updateReferralUI();
         goScreen('home');
+
+        // Login/Register ke baad Welcome to Milkberry popup open karein
+        const wcMin = document.getElementById('wcMinRecharge');
+        if (wcMin) wcMin.textContent = `₹${watchpayConfig.minAmount || 100}`;
+        openModal('modalWelcome');
       });
     };
 
@@ -1503,9 +1673,11 @@
           ? `Instant checkout · Minimum ₹${watchpayConfig.minAmount} · Maximum ₹100,000`
           : `Recharge gateway is currently OFF (maintenance)`;
       }
+      const wcMin = document.getElementById('wcMinRecharge');
+      if (wcMin) wcMin.textContent = `₹${watchpayConfig.minAmount}`;
     });
 
-    // Hook Withdraw submit button to check VIP requirement & push to Firebase
+    // Hook Withdraw submit button with Admin-Controlled Tiered VIP Check
     const witBtn = document.querySelector('#screen-withdraw .primary-btn');
     if (witBtn) {
       witBtn.onclick = function() {
@@ -1513,13 +1685,29 @@
         const amt = Number(document.getElementById('withdrawAmt').value || 0);
         if (amt < 100) { showToast('Minimum withdrawal is ₹100.00'); return; }
         if (amt > Number(currentUser.activeBalance || 0)) { showToast('Insufficient Active Balance!'); return; }
-        const reqVip = appSettings.withdrawal?.requireVipForWithdraw !== false;
+
+        const totalRec = Number(currentUser.totalRecharged || 0);
+        const wCfg = appSettings.withdrawal || {};
+        const reqVip = wCfg.requireVipForWithdraw !== false;
+        const tier1Limit = Number(wCfg.tier1MaxRecharge ?? 500);
+        const tier1Msg   = wCfg.tier1PlanName || '₹800 VIP Plan';
+        const tier2Limit = Number(wCfg.tier2MaxRecharge ?? 1000);
+        const tier2Msg   = wCfg.tier2PlanName || 'VIP 2 Plan';
+
         if (reqVip && !currentUser.hasVip) {
-          showToast('Withdrawal unlock karne ke liye VIP Plan buy karein!');
-          goScreen('home');
-          switchPlan('vip');
-          return;
+          if (totalRec <= tier1Limit) {
+            showToast(`Withdrawal ke liye ${tier1Msg} purchase karein!`);
+            goScreen('home');
+            switchPlan('vip');
+            return;
+          } else if (totalRec <= tier2Limit) {
+            showToast(`Withdrawal ke liye ${tier2Msg} purchase karein!`);
+            goScreen('home');
+            switchPlan('vip');
+            return;
+          }
         }
+
         const method = currentPayType === 'upi'
           ? ('UPI: ' + (savedUpi?.id || 'Not Linked'))
           : ('Bank: ' + (savedBank?.acc || 'Not Linked'));
@@ -1581,7 +1769,6 @@
         const data = await res.json();
         const payUrl = data.payInfo || data.payUrl || data.url || (data.data && (data.data.payInfo || data.data.payUrl || data.data.url));
 
-        // Log pending recharge in Firebase for Admin visibility
         db.ref('recharges').once('value').then(snap => {
           const val = snap.val();
           const list = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
