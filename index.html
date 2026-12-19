@@ -1437,6 +1437,8 @@
     }
 
     function doLogout() {
+      localStorage.removeItem('mb_user_id');
+      localStorage.removeItem('mb_last_screen');
       if (myPlansRef) { myPlansRef.off(); myPlansRef = null; }
       currentUser = null;
       currentUserIdx = -1;
@@ -1451,6 +1453,9 @@
       document.getElementById('screen-' + name).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.getElementById('liveToast').classList.toggle('show', name === 'home');
+      if (name !== 'auth') {
+        localStorage.setItem('mb_last_screen', name);
+      }
       window.scrollTo(0, 0);
     }
 
@@ -1835,6 +1840,7 @@
           currentUserIdx = idx;
           showToast(`Welcome back, ${currentUser.name}!`);
         }
+        localStorage.setItem('mb_user_id', currentUser.id);
         document.getElementById('bottomNav').classList.add('show');
         document.getElementById('chatFab').classList.add('show');
         updateBalanceUI();
@@ -2054,6 +2060,34 @@
         btn.textContent = oldText;
       }
     }
+
+    // ===== AUTO RESTORE LOGIN & SCREEN ON REFRESH =====
+    (function restoreSessionOnRefresh() {
+      const savedId = localStorage.getItem('mb_user_id');
+      const lastScreen = localStorage.getItem('mb_last_screen') || 'home';
+      if (!savedId) return;
+
+      db.ref('users').once('value').then(snap => {
+        const val = snap.val();
+        const list = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
+        const idx = list.findIndex(u => String(u.id) === String(savedId));
+        if (idx < 0 || list[idx].blocked) {
+          localStorage.removeItem('mb_user_id');
+          localStorage.removeItem('mb_last_screen');
+          return;
+        }
+
+        currentUser = list[idx];
+        currentUserIdx = idx;
+        document.getElementById('bottomNav').classList.add('show');
+        document.getElementById('chatFab').classList.add('show');
+        updateBalanceUI();
+        updateReferralUI();
+        updateTeamStatsUI(list);
+        listenUserPlans();
+        goScreen(lastScreen);
+      });
+    })();
   </script>
 </body>
 </html>
