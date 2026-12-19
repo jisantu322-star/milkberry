@@ -618,7 +618,7 @@
   <div class="app-shell">
 
     <!-- ================= 1. AUTH SCREEN ================= -->
-    <section id="screen-auth" class="screen active no-pad">
+    <section id="screen-auth" class="screen no-pad">
       <header class="auth-header">
         <div class="pill-badge"><span class="dot"></span> 100% CREAMY &amp; PURE</div>
         <div class="logo-wrap"><div class="logo-circle" style="font-size:32px;">🍦</div></div>
@@ -2061,31 +2061,40 @@
       }
     }
 
-    // ===== AUTO RESTORE LOGIN & SCREEN ON REFRESH =====
+    // ===== INSTANT RESTORE SESSION ON REFRESH (NO AUTH FLASH) =====
     (function restoreSessionOnRefresh() {
       const savedId = localStorage.getItem('mb_user_id');
       const lastScreen = localStorage.getItem('mb_last_screen') || 'home';
-      if (!savedId) return;
+
+      if (!savedId) {
+        goScreen('auth');
+        return;
+      }
+
+      document.getElementById('bottomNav').classList.add('show');
+      document.getElementById('chatFab').classList.add('show');
+      goScreen(lastScreen);
 
       db.ref('users').once('value').then(snap => {
         const val = snap.val();
         const list = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
         const idx = list.findIndex(u => String(u.id) === String(savedId));
+
         if (idx < 0 || list[idx].blocked) {
           localStorage.removeItem('mb_user_id');
           localStorage.removeItem('mb_last_screen');
+          document.getElementById('bottomNav').classList.remove('show');
+          document.getElementById('chatFab').classList.remove('show');
+          goScreen('auth');
           return;
         }
 
         currentUser = list[idx];
         currentUserIdx = idx;
-        document.getElementById('bottomNav').classList.add('show');
-        document.getElementById('chatFab').classList.add('show');
         updateBalanceUI();
         updateReferralUI();
         updateTeamStatsUI(list);
         listenUserPlans();
-        goScreen(lastScreen);
       });
     })();
   </script>
