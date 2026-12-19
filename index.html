@@ -385,6 +385,31 @@
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
 
+    /* ================= WITHDRAWAL RECORD DETAILED DESIGN ================= */
+    .wr-bal-card {
+      background: #fff; margin: -30px 14px 14px; border-radius: 18px;
+      padding: 18px 16px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 10px 26px rgba(200,10,85,0.1); position: relative; z-index: 2;
+    }
+    .wr-bal-card strong { font-size: 24px; font-weight: 800; color: var(--text); display: block; line-height: 1.2; }
+    .wr-bal-card small { font-size: 12px; color: var(--muted); }
+    .wr-wallet-ico {
+      width: 46px; height: 46px; border-radius: 12px; background: #fff0f5;
+      color: var(--magenta); display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+    .wr-item-card {
+      background: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(200,10,85,0.06);
+    }
+    .wr-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid #f7edf1; font-size: 13px;
+    }
+    .wr-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .wr-row:first-child { padding-top: 2px; }
+    .wr-row span { color: var(--muted); font-weight: 500; }
+    .wr-row strong { color: var(--text); font-weight: 700; }
+
     /* ================= MODALS ================= */
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(25,10,18,0.55);
@@ -940,19 +965,26 @@
       </div>
     </section>
 
-    <!-- ================= 10. WITHDRAWAL RECORDS FULL PAGE ================= -->
+    <!-- ================= 10. WITHDRAWAL RECORD FULL PAGE ================= -->
     <section id="screen-withdraw-records" class="screen">
       <div class="top-bar">
         <div class="top-bar-row">
           <button class="circle-icon-btn" onclick="goScreen('withdraw')">←</button>
-          <h2>Withdrawal Records</h2>
+          <h2>Withdrawal Record</h2>
           <div style="width:34px"></div>
         </div>
       </div>
-      <div class="overlap-card">
-        <div id="myWithdrawRecords">
-          <div style="font-size:12px;color:var(--muted);text-align:center;padding:24px 0;">No withdrawal records yet.</div>
+
+      <div class="wr-bal-card">
+        <div>
+          <strong id="wrAccountBal">₹0.00</strong>
+          <small>Account Balance</small>
         </div>
+        <div class="wr-wallet-ico">👛</div>
+      </div>
+
+      <div style="padding:0 14px;" id="myWithdrawRecords">
+        <div style="background:#fff;border-radius:16px;font-size:12.5px;color:var(--muted);text-align:center;padding:28px 0;">No withdrawal records yet.</div>
       </div>
     </section>
 
@@ -1624,7 +1656,7 @@
     let currentUser = null;
     let currentUserIdx = -1;
     let appSettings = {
-      withdrawal: { feePercent: 10, status: 'enabled' },
+      withdrawal: { feePercent: 5, status: 'enabled' },
       general: { signupBonus: 20 }
     };
 
@@ -1658,6 +1690,8 @@
       if (recBig) recBig.textContent = '₹' + rec.toFixed(2);
       const witBig = document.querySelector('#screen-withdraw .top-bar strong[style*="font-size:22px"]');
       if (witBig) witBig.textContent = '₹' + act.toFixed(2);
+      const wrBal = document.getElementById('wrAccountBal');
+      if (wrBal) wrBal.textContent = '₹' + act.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const profName = document.querySelector('#screen-profile .profile-row strong');
       if (profName && currentUser) {
         profName.textContent = `${currentUser.name} (${currentUser.id})`;
@@ -1958,7 +1992,7 @@
       window.cachedRecharges = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
     });
 
-    // ===== WITHDRAW SUBMIT (WITHOUT VIP CHECK + LIVE BALANCE DEDUCT) =====
+    // ===== WITHDRAW SUBMIT (WITHOUT VIP CHECK + LIVE BALANCE DEDUCT + TAX & TIME) =====
     const witBtn = document.querySelector('#screen-withdraw .primary-btn');
     if (witBtn) {
       witBtn.onclick = function() {
@@ -1971,6 +2005,11 @@
           ? ('UPI: ' + (savedUpi?.id || 'Not Linked'))
           : ('Bank: ' + (savedBank?.acc || 'Not Linked'));
 
+        const feePct = Number(appSettings?.withdrawal?.feePercent ?? 5);
+        const taxAmount = Number(((amt * feePct) / 100).toFixed(2));
+        const receivedAmount = Number((amt - taxAmount).toFixed(2));
+        const createdAt = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
         db.ref('withdrawals').once('value').then(snap => {
           const val = snap.val();
           const list = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
@@ -1980,6 +2019,9 @@
             user: `${currentUser.id} (${currentUser.name})`,
             method,
             amount: amt,
+            taxAmount,
+            receivedAmount,
+            createdAt,
             date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
             status: 'Pending',
             category: 'investor'
@@ -1999,10 +2041,14 @@
       };
     }
 
-    // ===== LIVE USER WITHDRAWAL RECORDS =====
+    // ===== LIVE USER WITHDRAWAL RECORDS (DETAILED CARD DESIGN) =====
     let cachedWithdrawals = [];
     function renderMyWithdrawRecords() {
       const container = document.getElementById('myWithdrawRecords');
+      const balEl = document.getElementById('wrAccountBal');
+      if (balEl && currentUser) {
+        balEl.textContent = '₹' + Number(currentUser.activeBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
       if (!container || !currentUser) return;
 
       const myList = cachedWithdrawals.filter(w =>
@@ -2011,23 +2057,47 @@
       ).slice().reverse();
 
       if (myList.length === 0) {
-        container.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:24px 0;">No withdrawal records yet.</div>`;
+        container.innerHTML = `<div style="background:#fff;border-radius:16px;font-size:12.5px;color:var(--muted);text-align:center;padding:28px 0;">No withdrawal records yet.</div>`;
         return;
       }
 
+      const feePct = Number(appSettings?.withdrawal?.feePercent ?? 5);
+
       container.innerHTML = myList.map(w => {
-        const st = String(w.status || 'Pending').toLowerCase();
-        const isPaid = st === 'approved' || st === 'paid';
+        const stRaw = String(w.status || 'Pending');
+        const st = stRaw.toLowerCase();
+        const isPaid = st === 'approved' || st === 'paid' || st === 'completed';
         const isRej = st === 'rejected';
-        const col = isPaid ? '#15803d' : (isRej ? '#dc2626' : '#b45309');
-        const bg = isPaid ? '#dcfce7' : (isRej ? '#fee2e2' : '#fef3c7');
+        const statusLabel = isPaid ? 'Completed' : (isRej ? 'Rejected' : stRaw);
+        const statusColor = isPaid ? '#10b981' : (isRej ? '#ef4444' : '#f59e0b');
+
+        const amt = Number(w.amount || 0);
+        const tax = Number(w.taxAmount !== undefined ? w.taxAmount : ((amt * feePct) / 100));
+        const received = Number(w.receivedAmount !== undefined ? w.receivedAmount : (amt - tax));
+        const timeStr = w.createdAt || w.date || 'Today';
+
         return `
-          <div class="feed-item" style="margin-bottom:10px;">
-            <div>
-              <strong>₹${Number(w.amount || 0).toLocaleString('en-IN')} <span style="font-size:10px;color:var(--muted)">(${w.id})</span></strong>
-              <div style="font-size:11px;color:var(--muted)">${w.method || '-'} · ${w.date || 'Today'}</div>
+          <div class="wr-item-card">
+            <div class="wr-row">
+              <span>Withdrawal Status</span>
+              <strong style="color:${statusColor};">${statusLabel}</strong>
             </div>
-            <span style="background:${bg};color:${col};font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;">${w.status || 'Pending'}</span>
+            <div class="wr-row">
+              <span>Withdrawal Amount</span>
+              <strong>₹ ${amt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            </div>
+            <div class="wr-row">
+              <span>Amount Received</span>
+              <strong>₹ ${received.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            </div>
+            <div class="wr-row">
+              <span>Tax Amount</span>
+              <strong>₹ ${tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            </div>
+            <div class="wr-row">
+              <span>Creation Time</span>
+              <strong style="font-weight:600;font-size:12px;">${timeStr}</strong>
+            </div>
           </div>
         `;
       }).join('');
