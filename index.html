@@ -807,7 +807,7 @@
         <div style="font-size:13.5px;font-weight:700;margin-bottom:4px">More services</div>
         <div class="service-item" onclick="openPersonalInfo()"><div class="srv-ico">👤</div>Personal Information<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="openBalanceDetails()"><div class="srv-ico">📊</div>Balance Details<span class="srv-arrow">›</span></div>
-        <div class="service-item" onclick="goScreen('withdraw')"><div class="srv-ico">🧾</div>Withdrawal Details<span class="srv-arrow">›</span></div>
+        <div class="service-item" onclick="goScreen('withdraw-records')"><div class="srv-ico">🧾</div>Withdrawal Records<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="showToast('No new notifications')"><div class="srv-ico">🔔</div>Notification Center<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="openModal('modalPin')"><div class="srv-ico">🔑</div>Reset Withdrawal PIN<span class="srv-arrow">›</span></div>
         <div class="service-item" style="color:var(--magenta)" onclick="doLogout()"><div class="srv-ico">↪</div>Logout<span class="srv-arrow">›</span></div>
@@ -861,7 +861,7 @@
         </div>
         <div style="background:rgba(255,255,255,0.18);border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center">
           <div><div style="font-size:10px;opacity:0.9">WITHDRAWABLE BALANCE</div><strong style="font-size:22px">₹5.00</strong></div>
-          <button type="button" class="pill-badge" style="margin:0;cursor:pointer;border:none;color:#fff;" onclick="openModal('modalWithdrawRecords')">Record</button>
+          <button type="button" class="pill-badge" style="margin:0;cursor:pointer;border:none;color:#fff;" onclick="goScreen('withdraw-records')">Record</button>
         </div>
       </div>
       <div class="overlap-card">
@@ -940,24 +940,23 @@
       </div>
     </section>
 
-    <!-- ================= MODALS ================= -->
-    <!-- Withdrawal Records Modal -->
-    <div class="modal-overlay" id="modalWithdrawRecords" onclick="if(event.target===this) closeModal('modalWithdrawRecords')">
-      <div class="modal-box">
-        <div class="modal-head">
-          <div>
-            <h3 style="font-size:16px;font-weight:700">Withdrawal Records</h3>
-            <small style="color:var(--muted)">Your live payout history</small>
-          </div>
-          <button class="modal-close" onclick="closeModal('modalWithdrawRecords')">✕</button>
+    <!-- ================= 10. WITHDRAWAL RECORDS FULL PAGE ================= -->
+    <section id="screen-withdraw-records" class="screen">
+      <div class="top-bar">
+        <div class="top-bar-row">
+          <button class="circle-icon-btn" onclick="goScreen('withdraw')">←</button>
+          <h2>Withdrawal Records</h2>
+          <div style="width:34px"></div>
         </div>
-        <div id="myWithdrawRecords" style="max-height:60vh;overflow-y:auto;">
-          <div style="font-size:12px;color:var(--muted);text-align:center;padding:14px 0;">No withdrawal records yet.</div>
-        </div>
-        <button type="button" class="primary-btn" style="margin-top:12px;" onclick="closeModal('modalWithdrawRecords')">Close</button>
       </div>
-    </div>
+      <div class="overlap-card">
+        <div id="myWithdrawRecords">
+          <div style="font-size:12px;color:var(--muted);text-align:center;padding:24px 0;">No withdrawal records yet.</div>
+        </div>
+      </div>
+    </section>
 
+    <!-- ================= MODALS ================= -->
     <div class="modal-overlay" id="modalTeamMembers" onclick="if(event.target===this) closeModal('modalTeamMembers')">
       <div class="modal-box">
         <div class="modal-head">
@@ -2012,7 +2011,7 @@
       ).slice().reverse();
 
       if (myList.length === 0) {
-        container.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">No withdrawal records yet.</div>`;
+        container.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:24px 0;">No withdrawal records yet.</div>`;
         return;
       }
 
@@ -2023,7 +2022,7 @@
         const col = isPaid ? '#15803d' : (isRej ? '#dc2626' : '#b45309');
         const bg = isPaid ? '#dcfce7' : (isRej ? '#fee2e2' : '#fef3c7');
         return `
-          <div class="feed-item" style="margin-bottom:8px;">
+          <div class="feed-item" style="margin-bottom:10px;">
             <div>
               <strong>₹${Number(w.amount || 0).toLocaleString('en-IN')} <span style="font-size:10px;color:var(--muted)">(${w.id})</span></strong>
               <div style="font-size:11px;color:var(--muted)">${w.method || '-'} · ${w.date || 'Today'}</div>
