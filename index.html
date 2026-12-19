@@ -698,7 +698,7 @@
         <div class="tri-stats">
           <div><div class="val">₹5</div><div class="lbl">Active Balance</div><div class="link" onclick="goScreen('withdraw')">Withdraw ›</div></div>
           <div><div class="val">₹0</div><div class="lbl">Recharge Balance</div><div class="link" onclick="goScreen('recharge')">Top-up +</div></div>
-          <div><div class="val">₹5</div><div class="lbl">Plan Income</div><div class="link" onclick="openModal('modalIncome')">Details ›</div></div>
+          <div><div class="val">₹5</div><div class="lbl">Plan Income</div><div class="link" onclick="openBalanceDetails()">Details ›</div></div>
         </div>
         <div class="tri-stats bottom">
           <div><div class="lbl">Active Plans</div><strong>0 Active</strong></div>
@@ -806,7 +806,7 @@
       <div class="services-card">
         <div style="font-size:13.5px;font-weight:700;margin-bottom:4px">More services</div>
         <div class="service-item" onclick="openPersonalInfo()"><div class="srv-ico">👤</div>Personal Information<span class="srv-arrow">›</span></div>
-        <div class="service-item" onclick="openModal('modalIncome')"><div class="srv-ico">📊</div>Balance Details<span class="srv-arrow">›</span></div>
+        <div class="service-item" onclick="openBalanceDetails()"><div class="srv-ico">📊</div>Balance Details<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="goScreen('withdraw')"><div class="srv-ico">🧾</div>Withdrawal Details<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="showToast('No new notifications')"><div class="srv-ico">🔔</div>Notification Center<span class="srv-arrow">›</span></div>
         <div class="service-item" onclick="openModal('modalPin')"><div class="srv-ico">🔑</div>Reset Withdrawal PIN<span class="srv-arrow">›</span></div>
@@ -879,12 +879,19 @@
           <div class="input-box"><span class="input-prefix">₹</span><input type="number" id="withdrawAmt" placeholder="Enter withdrawal amount" /></div>
           <div style="display:flex;justify-content:space-between;font-size:10.5px;margin-top:4px">
             <span style="color:var(--muted)">Min: ₹100.00 · Max: ₹50,000.00</span>
-            <span style="color:var(--magenta);font-weight:700;cursor:pointer" onclick="document.getElementById('withdrawAmt').value='5'">Withdraw All</span>
+            <span style="color:var(--magenta);font-weight:700;cursor:pointer" onclick="document.getElementById('withdrawAmt').value = currentUser ? Number(currentUser.activeBalance || 0) : 5">Withdraw All</span>
           </div>
         </div>
         <div class="field"><label>Withdrawal Password</label><div class="input-box"><input type="password" id="withdrawPass" placeholder="Enter withdrawal security password" /><button type="button" class="eye-btn" onclick="toggleEye('withdrawPass')">👁</button></div></div>
-        <div class="warn-box"><span>Make your first deposit to unlock withdrawals.</span><button class="mini-recharge" onclick="goScreen('recharge')">Deposit Now</button></div>
         <button class="primary-btn" onclick="showToast('Minimum withdrawal is ₹100.00')">Submit Withdrawal Request</button>
+      </div>
+
+      <!-- LIVE WITHDRAWAL RECORDS -->
+      <div class="info-card" style="margin-top:14px;">
+        <strong style="font-size:14px;display:block;margin-bottom:8px;">Withdrawal Records</strong>
+        <div id="myWithdrawRecords">
+          <div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">No withdrawal records yet.</div>
+        </div>
       </div>
     </section>
 
@@ -1023,19 +1030,25 @@
 
     <div class="modal-overlay" id="modalIncome" onclick="if(event.target===this) closeModal('modalIncome')">
       <div class="modal-box">
-        <div class="modal-head"><div><h3 style="font-size:16px">Income Details</h3><small style="color:var(--muted)">Simple plan return ledger</small></div><button class="modal-close" onclick="closeModal('modalIncome')">✕</button></div>
+        <div class="modal-head">
+          <div><h3 style="font-size:16px">Income Details</h3><small style="color:var(--muted)">Live balance &amp; plan return ledger</small></div>
+          <button class="modal-close" onclick="closeModal('modalIncome')">✕</button>
+        </div>
         <div class="income-total-box">
           <div style="display:flex;justify-content:space-between;font-size:10.5px;opacity:0.9"><span>TOTAL ACCUMULATED INCOME</span><span>VERIFIED</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><strong style="font-size:24px">₹5.00</strong><span style="font-size:11px">Avail: ₹5.00</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px">
+            <strong style="font-size:24px" id="incTotalVal">₹0.00</strong>
+            <span style="font-size:11px" id="incAvailVal">Avail: ₹0.00</span>
+          </div>
         </div>
         <div class="tri-stats" style="margin-bottom:12px">
-          <div><div class="lbl">Plan Yield</div><strong style="color:var(--magenta)">₹5.00</strong></div>
-          <div><div class="lbl">Recharge</div><strong>₹0.00</strong></div>
-          <div><div class="lbl">Rebates</div><strong>₹0.00</strong></div>
+          <div><div class="lbl">Plan Yield</div><strong style="color:var(--magenta)" id="incPlanYield">₹0.00</strong></div>
+          <div><div class="lbl">Recharge</div><strong id="incRecharge">₹0.00</strong></div>
+          <div><div class="lbl">Rebates</div><strong id="incRebates">₹0.00</strong></div>
         </div>
-        <div style="font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:6px">LIVE SOURCE FEED (1)</div>
-        <div class="feed-item"><div><strong>Lucky Spin Prize (₹5)</strong><div style="font-size:10px;color:var(--muted)">SPIN WIN · 18 Dec, 09:04 pm</div></div><strong style="color:var(--magenta)">+₹5</strong></div>
-        <div style="display:flex;gap:10px">
+        <div style="font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:6px" id="incFeedTitle">LIVE SOURCE FEED (0)</div>
+        <div id="incFeedList" style="max-height:190px;overflow-y:auto;"></div>
+        <div style="display:flex;gap:10px;margin-top:10px;">
           <button class="seg-btn" style="border:1.5px solid var(--border)" onclick="closeModal('modalIncome');goScreen('income')">My Portfolio →</button>
           <button class="primary-btn" style="flex:1;height:42px" onclick="closeModal('modalIncome')">Close</button>
         </div>
@@ -1117,6 +1130,7 @@
     let userSpins = 0;
     let cachedTeamGroups = { lvl1: [], lvl2: [], lvl3: [], all: [] };
     let myPlansRef = null;
+    window.cachedRecharges = [];
 
     // ===== WATCHPAY GATEWAY CONFIG (Synced from Admin Panel via Firebase) =====
     let watchpayConfig = { active: true, minAmount: 100 };
@@ -1602,15 +1616,7 @@
     let currentUser = null;
     let currentUserIdx = -1;
     let appSettings = {
-      withdrawal: {
-        requireVipForWithdraw: true,
-        tier1MaxRecharge: 500,
-        tier1PlanName: '₹800 VIP Plan',
-        tier2MaxRecharge: 1000,
-        tier2PlanName: 'VIP 2 Plan',
-        feePercent: 10,
-        status: 'enabled'
-      },
+      withdrawal: { feePercent: 10, status: 'enabled' },
       general: { signupBonus: 20 }
     };
 
@@ -1847,6 +1853,7 @@
         updateReferralUI();
         updateTeamStatsUI(list);
         listenUserPlans();
+        renderMyWithdrawRecords();
         goScreen('home');
 
         const wcMin = document.getElementById('wcMinRecharge');
@@ -1937,7 +1944,13 @@
       if (wcMin) wcMin.textContent = `₹${watchpayConfig.minAmount}`;
     });
 
-    // Hook Withdraw submit button with Admin-Controlled Tiered VIP Check
+    // Live Recharges cache for Balance Details feed
+    db.ref('recharges').on('value', (snap) => {
+      const val = snap.val();
+      window.cachedRecharges = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
+    });
+
+    // ===== WITHDRAW SUBMIT (WITHOUT VIP CHECK + LIVE BALANCE DEDUCT) =====
     const witBtn = document.querySelector('#screen-withdraw .primary-btn');
     if (witBtn) {
       witBtn.onclick = function() {
@@ -1946,44 +1959,151 @@
         if (amt < 100) { showToast('Minimum withdrawal is ₹100.00'); return; }
         if (amt > Number(currentUser.activeBalance || 0)) { showToast('Insufficient Active Balance!'); return; }
 
-        const totalRec = Number(currentUser.totalRecharged || 0);
-        const wCfg = appSettings.withdrawal || {};
-        const reqVip = wCfg.requireVipForWithdraw !== false;
-        const tier1Limit = Number(wCfg.tier1MaxRecharge ?? 500);
-        const tier1Msg   = wCfg.tier1PlanName || '₹800 VIP Plan';
-        const tier2Limit = Number(wCfg.tier2MaxRecharge ?? 1000);
-        const tier2Msg   = wCfg.tier2PlanName || 'VIP 2 Plan';
-
-        if (reqVip && !currentUser.hasVip) {
-          if (totalRec <= tier1Limit) {
-            showToast(`Withdrawal ke liye ${tier1Msg} purchase karein!`);
-            goScreen('home');
-            switchPlan('vip');
-            return;
-          } else if (totalRec <= tier2Limit) {
-            showToast(`Withdrawal ke liye ${tier2Msg} purchase karein!`);
-            goScreen('home');
-            switchPlan('vip');
-            return;
-          }
-        }
-
         const method = currentPayType === 'upi'
           ? ('UPI: ' + (savedUpi?.id || 'Not Linked'))
           : ('Bank: ' + (savedBank?.acc || 'Not Linked'));
+
         db.ref('withdrawals').once('value').then(snap => {
           const val = snap.val();
           const list = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
           list.push({
             id: 'WD-' + (401 + list.length),
+            userId: currentUser.id,
             user: `${currentUser.id} (${currentUser.name})`,
-            method, amount: amt, status: 'Pending', category: 'investor'
+            method,
+            amount: amt,
+            date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+            status: 'Pending',
+            category: 'investor'
           });
+
+          const newBal = Number(currentUser.activeBalance || 0) - amt;
+          currentUser.activeBalance = newBal;
+          if (currentUserIdx >= 0) {
+            db.ref(`users/${currentUserIdx}`).update({ activeBalance: newBal });
+          }
+
           db.ref('withdrawals').set(list);
-          showToast('Withdrawal request sent to Admin!');
+          updateBalanceUI();
+          showToast('Withdrawal request submitted!');
           document.getElementById('withdrawAmt').value = '';
         });
       };
+    }
+
+    // ===== LIVE USER WITHDRAWAL RECORDS =====
+    let cachedWithdrawals = [];
+    function renderMyWithdrawRecords() {
+      const container = document.getElementById('myWithdrawRecords');
+      if (!container || !currentUser) return;
+
+      const myList = cachedWithdrawals.filter(w =>
+        String(w.userId || '') === String(currentUser.id) ||
+        String(w.user || '').startsWith(String(currentUser.id))
+      ).slice().reverse();
+
+      if (myList.length === 0) {
+        container.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">No withdrawal records yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = myList.map(w => {
+        const st = String(w.status || 'Pending').toLowerCase();
+        const isPaid = st === 'approved' || st === 'paid';
+        const isRej = st === 'rejected';
+        const col = isPaid ? '#15803d' : (isRej ? '#dc2626' : '#b45309');
+        const bg = isPaid ? '#dcfce7' : (isRej ? '#fee2e2' : '#fef3c7');
+        return `
+          <div class="feed-item" style="margin-bottom:8px;">
+            <div>
+              <strong>₹${Number(w.amount || 0).toLocaleString('en-IN')} <span style="font-size:10px;color:var(--muted)">(${w.id})</span></strong>
+              <div style="font-size:11px;color:var(--muted)">${w.method || '-'} · ${w.date || 'Today'}</div>
+            </div>
+            <span style="background:${bg};color:${col};font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;">${w.status || 'Pending'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    db.ref('withdrawals').on('value', (snap) => {
+      const val = snap.val();
+      cachedWithdrawals = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
+      renderMyWithdrawRecords();
+    });
+
+    // ===== LIVE BALANCE & INCOME DETAILS MODAL =====
+    function openBalanceDetails() {
+      if (!currentUser) { showToast('Please login first!'); return; }
+
+      const actBal = Number(currentUser.activeBalance || 0);
+      const recBal = Number(currentUser.rechargeBalance || 0);
+      const totalInc = Number(currentUser.totalIncome || 0);
+      const rebates = Number(currentUser.rebates || 0);
+
+      document.getElementById('incTotalVal').textContent = '₹' + totalInc.toFixed(2);
+      document.getElementById('incAvailVal').textContent = 'Avail: ₹' + actBal.toFixed(2);
+      document.getElementById('incPlanYield').textContent = '₹' + totalInc.toFixed(2);
+      document.getElementById('incRecharge').textContent = '₹' + recBal.toFixed(2);
+      document.getElementById('incRebates').textContent = '₹' + rebates.toFixed(2);
+
+      const feedItems = [];
+      const myRecharges = (window.cachedRecharges || []).filter(r =>
+        String(r.user || '').startsWith(String(currentUser.id))
+      );
+      const myWithdraws = cachedWithdrawals.filter(w =>
+        String(w.userId || '') === String(currentUser.id) ||
+        String(w.user || '').startsWith(String(currentUser.id))
+      );
+
+      db.ref(`userPlans/${currentUser.id}`).once('value').then(snap => {
+        const data = snap.val();
+        const plans = data ? Object.values(data) : [];
+
+        plans.forEach(p => {
+          const earned = Number(p.creditedDays || 0) * Number(p.daily || 0);
+          feedItems.push({
+            title: `${p.name || 'Plan'} (${p.creditedDays || 0}/${p.days || 1} days)`,
+            sub: `PLAN RETURN · ${p.status || 'Active'}`,
+            amt: `+₹${earned.toLocaleString('en-IN')}`,
+            color: '#059669'
+          });
+        });
+
+        myRecharges.forEach(r => {
+          feedItems.push({
+            title: `Recharge (${r.status || 'Pending'})`,
+            sub: `RECHARGE · ${r.date || 'Today'}`,
+            amt: `+₹${Number(r.amount || 0).toLocaleString('en-IN')}`,
+            color: 'var(--magenta)'
+          });
+        });
+
+        myWithdraws.forEach(w => {
+          feedItems.push({
+            title: `Withdrawal (${w.status || 'Pending'})`,
+            sub: `WITHDRAW · ${w.date || 'Today'}`,
+            amt: `-₹${Number(w.amount || 0).toLocaleString('en-IN')}`,
+            color: '#dc2626'
+          });
+        });
+
+        document.getElementById('incFeedTitle').textContent = `LIVE SOURCE FEED (${feedItems.length})`;
+        const feedBox = document.getElementById('incFeedList');
+        if (feedItems.length === 0) {
+          feedBox.innerHTML = `<div style="text-align:center;font-size:12px;color:var(--muted);padding:14px 0;">No transactions yet.</div>`;
+        } else {
+          feedBox.innerHTML = feedItems.map(item => `
+            <div class="feed-item" style="margin-bottom:8px;">
+              <div>
+                <strong>${item.title}</strong>
+                <div style="font-size:10px;color:var(--muted)">${item.sub}</div>
+              </div>
+              <strong style="color:${item.color}">${item.amt}</strong>
+            </div>
+          `).join('');
+        }
+        openModal('modalIncome');
+      });
     }
 
     // ===== WATCHPAY LIVE RECHARGE CONNECTION (/api/create-order) =====
@@ -2095,6 +2215,7 @@
         updateReferralUI();
         updateTeamStatsUI(list);
         listenUserPlans();
+        renderMyWithdrawRecords();
       });
     })();
   </script>
