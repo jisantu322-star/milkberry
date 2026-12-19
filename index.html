@@ -706,11 +706,13 @@
           <div><div class="lbl">Plan Invested</div><strong>₹0</strong></div>
         </div>
       </div>
-      <div class="empty-card">
-        <div class="empty-ico">📦</div>
-        <h3>No Plans Yet</h3>
-        <p>You haven't purchased any plan yet. Buy a plan to start earning simple daily plan returns.</p>
-        <button class="primary-btn" style="max-width:200px;margin:0 auto" onclick="goScreen('home')">Explore Plans →</button>
+      <div id="myPlansContainer">
+        <div class="empty-card">
+          <div class="empty-ico">📦</div>
+          <h3>No Plans Yet</h3>
+          <p>You haven't purchased any plan yet. Buy a plan to start earning simple daily plan returns.</p>
+          <button class="primary-btn" style="max-width:200px;margin:0 auto" onclick="goScreen('home')">Explore Plans →</button>
+        </div>
       </div>
     </section>
 
@@ -1114,6 +1116,7 @@
     let savedUpi = null;
     let userSpins = 0;
     let cachedTeamGroups = { lvl1: [], lvl2: [], lvl3: [], all: [] };
+    let myPlansRef = null;
 
     // ===== WATCHPAY GATEWAY CONFIG (Synced from Admin Panel via Firebase) =====
     let watchpayConfig = { active: true, minAmount: 100 };
@@ -1324,6 +1327,65 @@
       });
     }
 
+    // ===== LIVE USER PLANS LOADER (INCOME SCREEN) =====
+    function listenUserPlans() {
+      if (!currentUser || !currentUser.id) return;
+      if (myPlansRef) myPlansRef.off();
+
+      myPlansRef = db.ref(`userPlans/${currentUser.id}`);
+      myPlansRef.on('value', (snap) => {
+        const data = snap.val();
+        const list = data ? Object.values(data).reverse() : [];
+        const activePlans = list.filter(p => (p.status || 'Active') === 'Active');
+
+        const totalDaily = activePlans.reduce((s, p) => s + Number(p.daily || 0), 0);
+        const totalInvested = activePlans.reduce((s, p) => s + Number(p.price || 0), 0);
+
+        const bottomStrongs = document.querySelectorAll('#screen-income .tri-stats.bottom strong');
+        if (bottomStrongs.length >= 3) {
+          bottomStrongs[0].textContent = `${activePlans.length} Active`;
+          bottomStrongs[1].textContent = `+₹${totalDaily.toLocaleString('en-IN')}/day`;
+          bottomStrongs[2].textContent = `₹${totalInvested.toLocaleString('en-IN')}`;
+        }
+
+        const container = document.getElementById('myPlansContainer');
+        if (!container) return;
+
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="empty-card">
+              <div class="empty-ico">📦</div>
+              <h3>No Plans Yet</h3>
+              <p>You haven't purchased any plan yet. Buy a plan to start earning simple daily plan returns.</p>
+              <button class="primary-btn" style="max-width:200px;margin:0 auto" onclick="goScreen('home')">Explore Plans →</button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `<div class="plan-wrap">` + list.map(p => {
+          const dateStr = p.purchasedAt
+            ? new Date(p.purchasedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+            : 'Today';
+          const isCompleted = (p.status || 'Active') === 'Completed';
+          return `
+            <div class="plan-card">
+              <div class="plan-head">
+                <h3>${p.name || 'Plan'}</h3>
+                <span class="day-badge" style="background:${isCompleted ? '#f3f4f6' : '#dcfce7'};color:${isCompleted ? '#6b7280' : '#15803d'};">${p.status || 'Active'}</span>
+              </div>
+              <div class="plan-stats">
+                <div class="stat-row"><span>● Invested</span><strong>₹${Number(p.price || 0).toLocaleString('en-IN')}</strong></div>
+                <div class="stat-row"><span>● Daily Return</span><strong style="color:#059669;">+₹${Number(p.daily || 0).toLocaleString('en-IN')}/day</strong></div>
+                <div class="stat-row"><span>● Duration</span><strong class="dark">${p.days || 1} day(s)</strong></div>
+                <div class="stat-row"><span>● Purchased On</span><strong class="dark">${dateStr}</strong></div>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+      });
+    }
+
     function openPersonalInfo() {
       if (!currentUser) { showToast('Please login first!'); return; }
       document.getElementById('piCustomerId').textContent = currentUser.id || '-';
@@ -1375,6 +1437,7 @@
     }
 
     function doLogout() {
+      if (myPlansRef) { myPlansRef.off(); myPlansRef = null; }
       currentUser = null;
       currentUserIdx = -1;
       document.getElementById('bottomNav').classList.remove('show');
@@ -1705,6 +1768,7 @@
         name, type, price, daily, days,
         purchasedAt: Date.now(),
         lastCreditedAt: Date.now(),
+        creditedDays: 0,
         status: 'Active'
       };
       if (currentUserIdx >= 0) {
@@ -1776,6 +1840,7 @@
         updateBalanceUI();
         updateReferralUI();
         updateTeamStatsUI(list);
+        listenUserPlans();
         goScreen('home');
 
         const wcMin = document.getElementById('wcMinRecharge');
@@ -1784,11 +1849,18 @@
       });
     };
 
-    // Real-time listener: jaise hi koi naya user register karega, Team count turant update hoga
+    // Real-time listener: Team count & current user balance live sync
     db.ref('users').on('value', (snap) => {
       const val = snap.val();
       if (!val || !currentUser) return;
-      updateTeamStatsUI(val);
+      const list = Array.isArray(val) ? val.filter(Boolean) : Object.values(val);
+      const freshIdx = list.findIndex(u => u.id === currentUser.id);
+      if (freshIdx >= 0) {
+        currentUser = list[freshIdx];
+        currentUserIdx = freshIdx;
+        updateBalanceUI();
+      }
+      updateTeamStatsUI(list);
     });
 
     // Listen to live plans & settings from Firebase Admin Panel
