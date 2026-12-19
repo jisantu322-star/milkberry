@@ -1496,6 +1496,8 @@
       if (myPlansRef) { myPlansRef.off(); myPlansRef = null; }
       currentUser = null;
       currentUserIdx = -1;
+      savedBank = null;
+      savedUpi = null;
       document.getElementById('bottomNav').classList.remove('show');
       document.getElementById('chatFab').classList.remove('show');
       document.getElementById('liveToast').classList.remove('show');
@@ -1541,6 +1543,7 @@
 
     function renderPayoutBindArea() {
       const area = document.getElementById('payoutBindArea');
+      if (!area) return;
       if (currentPayType === 'bank') {
         if (savedBank) {
           area.style.border = 'none';
@@ -1581,23 +1584,34 @@
         : 'UPI ID for instant payouts';
     }
 
+    // ===== SAVE PAYOUT DETAILS PERMANENTLY TO FIREBASE =====
     function savePayout(e, type) {
       e.preventDefault();
+      if (!currentUser) { showToast('Please login first!'); return; }
+
       if (type === 'bank') {
         savedBank = {
           name: document.getElementById('pdBankName').value.trim(),
           ifsc: document.getElementById('pdIfsc').value.trim().toUpperCase(),
           acc: document.getElementById('pdAcc').value.trim()
         };
+        currentUser.savedBank = savedBank;
         currentPayType = 'bank';
-        showToast('Bank details updated!');
+        if (currentUserIdx >= 0) {
+          db.ref(`users/${currentUserIdx}`).update({ savedBank });
+        }
+        showToast('Bank details permanently saved!');
       } else {
         savedUpi = {
           name: document.getElementById('pdUpiName').value.trim(),
           id: document.getElementById('pdUpiId').value.trim()
         };
+        currentUser.savedUpi = savedUpi;
         currentPayType = 'upi';
-        showToast('UPI ID updated!');
+        if (currentUserIdx >= 0) {
+          db.ref(`users/${currentUserIdx}`).update({ savedUpi });
+        }
+        showToast('UPI ID permanently saved!');
       }
       togglePay(currentPayType);
       goScreen('withdraw');
@@ -1695,6 +1709,13 @@
       const profName = document.querySelector('#screen-profile .profile-row strong');
       if (profName && currentUser) {
         profName.textContent = `${currentUser.name} (${currentUser.id})`;
+      }
+
+      // Sync saved Bank & UPI details from Firebase
+      if (currentUser) {
+        savedBank = currentUser.savedBank || null;
+        savedUpi = currentUser.savedUpi || null;
+        if (typeof renderPayoutBindArea === 'function') renderPayoutBindArea();
       }
     }
 
@@ -1992,7 +2013,7 @@
       window.cachedRecharges = val ? (Array.isArray(val) ? val.filter(Boolean) : Object.values(val)) : [];
     });
 
-    // ===== WITHDRAW SUBMIT (WITHOUT VIP CHECK + LIVE BALANCE DEDUCT + TAX & TIME) =====
+    // ===== WITHDRAW SUBMIT (WITHOUT VIP CHECK + LIVE BALANCE DEDUCT + IST TIME) =====
     const witBtn = document.querySelector('#screen-withdraw .primary-btn');
     if (witBtn) {
       witBtn.onclick = function() {
@@ -2008,7 +2029,11 @@
         const feePct = Number(appSettings?.withdrawal?.feePercent ?? 5);
         const taxAmount = Number(((amt * feePct) / 100).toFixed(2));
         const receivedAmount = Number((amt - taxAmount).toFixed(2));
-        const createdAt = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+        // Exact Indian Local Time (IST)
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const createdAt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
         db.ref('withdrawals').once('value').then(snap => {
           const val = snap.val();
@@ -2022,7 +2047,7 @@
             taxAmount,
             receivedAmount,
             createdAt,
-            date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+            date: now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
             status: 'Pending',
             category: 'investor'
           });
