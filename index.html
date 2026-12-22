@@ -361,6 +361,19 @@
     .srv-arrow { margin-left: auto; color: #b5a3aa; font-size: 16px; }
 
     /* ================= RECHARGE, WITHDRAW & PAYOUT DETAILS ================= */
+    .channel-box {
+      display: none; gap: 8px; margin-bottom: 14px;
+    }
+    .channel-box.show { display: grid; grid-template-columns: 1fr 1fr; }
+    .channel-chip {
+      border: 1.5px solid var(--border); background: #fff; border-radius: 12px;
+      padding: 9px 10px; font-size: 12px; font-weight: 700; color: var(--text);
+      cursor: pointer; text-align: center;
+    }
+    .channel-chip.active {
+      background: var(--btn-grad); color: #fff; border-color: transparent;
+      box-shadow: 0 6px 14px rgba(190,0,75,0.2);
+    }
     .amt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
     .amt-chip {
       border: 1.5px solid var(--border); background: #fff; border-radius: 12px;
@@ -859,6 +872,10 @@
           <div class="input-box"><span class="input-prefix">₹</span><input type="number" id="rechargeAmt" value="800" oninput="updateRechargeBtn()" /></div>
           <small id="rechargeLimitHint" style="font-size:10.5px;color:var(--muted)">Instant checkout · Minimum ₹100 · Maximum ₹100,000</small>
         </div>
+        <div class="channel-box" id="rechargeChannelBox">
+          <button type="button" class="channel-chip active" id="chanWatchPay" onclick="selectRechargeChannel('watchpay')">Channel 1: WatchPay</button>
+          <button type="button" class="channel-chip" id="chanPPPay" onclick="selectRechargeChannel('pppay')">Channel 2: PP Pay</button>
+        </div>
         <div class="amt-grid" id="amtGrid">
           <button class="amt-chip" onclick="setAmt(500, this)">₹500</button>
           <button class="amt-chip active" onclick="setAmt(800, this)">₹800</button>
@@ -1172,8 +1189,16 @@
     let myPlansRef = null;
     window.cachedRecharges = [];
 
-    // ===== WATCHPAY GATEWAY CONFIG (Synced from Admin Panel via Firebase) =====
+    // ===== GATEWAY CONFIG (Synced from Admin Panel via Firebase) =====
     let watchpayConfig = { active: true, minAmount: 100 };
+    let gatewaySwitchConfig = {
+      active: 'watchpay',
+      watchpayEnabled: true,
+      pppayEnabled: false,
+      pppayWayCode: '',
+      pppayMultiplier: 1,
+      pppayMinAmount: 100
+    };
 
     // ===== UNIQUE MIXED REFERRAL CODE GENERATOR (Numbers + Capital Letters in between, e.g. 48K29M) =====
     function generateRefCode(existingUsers, length = 6) {
@@ -1991,20 +2016,89 @@
       if (tgBtn && wp.telegramUrl) tgBtn.href = wp.telegramUrl;
     });
 
+    let selectedRechargeChannel = null;
+
+    function isWatchPayAvailable() {
+      return Boolean(watchpayConfig.active && gatewaySwitchConfig.watchpayEnabled !== false);
+    }
+
+    function isPPPayAvailable() {
+      return Boolean(gatewaySwitchConfig.pppayEnabled);
+    }
+
+    function getEffectiveRechargeChannel() {
+      const wpOk = isWatchPayAvailable();
+      const ppOk = isPPPayAvailable();
+      const box = document.getElementById('rechargeChannelBox');
+
+      if (wpOk && ppOk) {
+        if (box) box.classList.add('show');
+        if (!selectedRechargeChannel) {
+          selectedRechargeChannel = gatewaySwitchConfig.active === 'pppay' ? 'pppay' : 'watchpay';
+        }
+        const wpBtn = document.getElementById('chanWatchPay');
+        const ppBtn = document.getElementById('chanPPPay');
+        if (wpBtn) wpBtn.classList.toggle('active', selectedRechargeChannel === 'watchpay');
+        if (ppBtn) ppBtn.classList.toggle('active', selectedRechargeChannel === 'pppay');
+        return selectedRechargeChannel;
+      }
+
+      if (box) box.classList.remove('show');
+      selectedRechargeChannel = null;
+      if (wpOk) return 'watchpay';
+      if (ppOk) return 'pppay';
+      return gatewaySwitchConfig.active === 'pppay' ? 'pppay' : 'watchpay';
+    }
+
+    function selectRechargeChannel(ch) {
+      selectedRechargeChannel = ch;
+      refreshRechargeHint();
+    }
+
+    function refreshRechargeHint() {
+      const wpOk = isWatchPayAvailable();
+      const ppOk = isPPPayAvailable();
+      const bothOn = wpOk && ppOk;
+      const chosen = getEffectiveRechargeChannel();
+      const isPP = chosen === 'pppay';
+      const isOn = isPP ? ppOk : wpOk;
+      const minAmt = isPP ? (gatewaySwitchConfig.pppayMinAmount || 100) : (watchpayConfig.minAmount || 100);
+      const hint = document.getElementById('rechargeLimitHint');
+      if (hint) {
+        if (bothOn) {
+          hint.textContent = `Choose channel above (${isPP ? 'PP Pay' : 'WatchPay'}) · Minimum ₹${minAmt} · Maximum ₹100,000`;
+        } else {
+          hint.textContent = isOn
+            ? `Instant checkout (${isPP ? 'PP Pay' : 'WatchPay'}) · Minimum ₹${minAmt} · Maximum ₹100,000`
+            : `Recharge gateway is currently OFF (maintenance)`;
+        }
+      }
+      const wcMin = document.getElementById('wcMinRecharge');
+      if (wcMin) wcMin.textContent = `₹${minAmt}`;
+    }
+
     // Listen to WatchPay Gateway config (Active ON/OFF & Minimum Amount) from Admin Panel
     db.ref('gateways/watchpay').on('value', (snapshot) => {
       const gw = snapshot.val();
       if (!gw) return;
       watchpayConfig.active = gw.active !== false;
       watchpayConfig.minAmount = Number(gw.minAmount) || 100;
-      const hint = document.getElementById('rechargeLimitHint');
-      if (hint) {
-        hint.textContent = watchpayConfig.active
-          ? `Instant checkout · Minimum ₹${watchpayConfig.minAmount} · Maximum ₹100,000`
-          : `Recharge gateway is currently OFF (maintenance)`;
-      }
-      const wcMin = document.getElementById('wcMinRecharge');
-      if (wcMin) wcMin.textContent = `₹${watchpayConfig.minAmount}`;
+      refreshRechargeHint();
+    });
+
+    // Listen to Gateway Switch (WatchPay & PP Pay independent ON/OFF + Active)
+    db.ref('settings/gateway').on('value', (snapshot) => {
+      const cfg = snapshot.val();
+      if (!cfg) return;
+      gatewaySwitchConfig = {
+        active: cfg.active || 'watchpay',
+        watchpayEnabled: cfg.watchpayEnabled !== false,
+        pppayEnabled: Boolean(cfg.pppayEnabled),
+        pppayWayCode: cfg.pppayWayCode || '',
+        pppayMultiplier: Number(cfg.pppayMultiplier || 1),
+        pppayMinAmount: Number(cfg.pppayMinAmount || 100)
+      };
+      refreshRechargeHint();
     });
 
     // Live Recharges cache for Balance Details feed
@@ -2216,12 +2310,19 @@
         goScreen('auth');
         return;
       }
-      if (!watchpayConfig.active) {
-        showToast('Payment gateway is currently OFF. Try again later.');
+      const activeChannel = getEffectiveRechargeChannel();
+      const usePPPay = activeChannel === 'pppay';
+      const isGatewayOn = usePPPay ? isPPPayAvailable() : isWatchPayAvailable();
+
+      if (!isGatewayOn) {
+        showToast(`${usePPPay ? 'PP Pay' : 'WatchPay'} is currently OFF. Try again later.`);
         return;
       }
+
       const amt = Number(document.getElementById('rechargeAmt').value || 0);
-      const minAmt = Number(watchpayConfig.minAmount || 100);
+      const minAmt = usePPPay
+        ? Number(gatewaySwitchConfig.pppayMinAmount || 100)
+        : Number(watchpayConfig.minAmount || 100);
       if (amt < minAmt) {
         showToast(`Minimum recharge is ₹${minAmt}`);
         return;
@@ -2234,19 +2335,32 @@
       const btn = document.getElementById('rechargeBtn');
       const oldText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'Opening WatchPay...';
+      btn.textContent = usePPPay ? 'Opening PP Pay...' : 'Opening WatchPay...';
 
       const orderId = `MB_${currentUser.id}_${Date.now()}`;
 
       try {
-        const res = await fetch('/api/create-order', {
+        const endpoint = usePPPay ? '/api/pppay-payin' : '/api/create-order';
+        const reqBody = usePPPay
+          ? {
+              mchOrderNo: orderId,
+              amount: amt,
+              multiplier: gatewaySwitchConfig.pppayMultiplier || 1,
+              wayCode: gatewaySwitchConfig.pppayWayCode || undefined,
+              customerName: currentUser.name || 'Customer',
+              customerEmail: `${currentUser.id || 'user'}@milkberry.app`,
+              customerPhone: currentUser.mobile || '9999999999'
+            }
+          : {
+              amount: amt,
+              userId: currentUser.id,
+              orderId
+            };
+
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amount: amt,
-            userId: currentUser.id,
-            orderId
-          })
+          body: JSON.stringify(reqBody)
         });
 
         const data = await res.json();
@@ -2260,7 +2374,7 @@
             orderId,
             user: `${currentUser.id} (${currentUser.name})`,
             amount: amt,
-            utr: 'WatchPay',
+            utr: usePPPay ? 'PP Pay' : 'WatchPay',
             date: new Date().toLocaleDateString('en-IN'),
             status: 'Pending'
           });
@@ -2268,12 +2382,12 @@
         });
 
         if (payUrl && typeof payUrl === 'string' && payUrl.startsWith('http')) {
-          showToast('Redirecting to WatchPay...');
+          showToast(`Redirecting to ${usePPPay ? 'PP Pay' : 'WatchPay'}...`);
           window.location.href = payUrl;
         } else {
           const msg = data.tradeMsg || data.respMsg || data.msg || data.error || 'Payment link not returned';
           showToast(msg);
-          console.log('WatchPay response:', data);
+          console.log('Gateway response:', data);
         }
       } catch (err) {
         showToast('Network error! Please try again.');
