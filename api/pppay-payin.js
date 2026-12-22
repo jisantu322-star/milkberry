@@ -1,106 +1,129 @@
 import crypto from "crypto";
 
-const FIREBASE_DB_URL =
-  process.env.FIREBASE_DATABASE_URL ||
-  "https://milkberry-app-default-rtdb.asia-southeast1.firebasedatabase.app";
-
-function signPPPay(params, secretKey) {
-  const entries = Object.entries(params)
-    .filter(
-      ([k, v]) =>
-        k !== "sign" && v !== undefined && v !== null && String(v) !== ""
-    )
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-
-  const query = entries.map(([k, v]) => `${k}=${String(v)}`).join("&");
-  const raw = secretKey ? `${query}&key=${secretKey}` : query;
-
-  return crypto
-    .createHash("md5")
-    .update(Buffer.from(raw, "utf8"))
-    .digest("hex")
-    .toUpperCase();
+function md5Upper(str) {
+  return crypto.createHash("md5").update(str).digest("hex").toUpperCase();
 }
 
-async function fbGet(path) {
-  const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`);
-  if (!res.ok) return null;
-  return res.json();
+function buildSign(params, secretKey) {
+  const keys = Object.keys(params)
+    .filter((k) => k !== "sign" && params[k] !== undefined && params[k] !== null && String(params[k]) !== "")
+    .sort();
+
+  const base = keys.map((k) => `${k}=${params[k]}`).join("&");
+  return md5Upper(`${base}&key=${secretKey}`);
 }
 
-async function fbPut(path, data) {
-  const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data)
-  });
-  return res.ok;
+function normalizeIndiaPhone(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 10) return digits;
+  return digits || "9876543210";
+}
+
+function extractPayUrl(data) {
+  if (!data || typeof data !== "object") return "";
+  return (
+    data.payUrl ||
+    data.pay_url ||
+    data.checkoutUrl ||
+    data.paymentUrl ||
+    data?.data?.payUrl ||
+    data?.data?.pay_url ||
+    data?.data?.checkoutUrl ||
+    data?.data?.paymentUrl ||
+    ""
+  );
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   try {
-    const body = req.body || {};
-    const receivedSign = String(body.sign || "").toUpperCase();
-    const secretKey = process.env.PPPAY_SECRET_KEY || "";
+    const mchNo = process.env.PPPAY_MCH_NO;
+    const appId = process.env.PPPAY_APP_ID;
+    const secretKey = process.env.PPPAY_SECRET_KEY;
+    const envWayCode = (process.env.PPPAY_INDIA_WAY_CODE || "").trim();
 
-    if (secretKey && receivedSign) {
-      const computedSign = signPPPay(body, secretKey);
-      if (computedSign !== receivedSign) {
-        return res.status(401).json({ error: "Invalid callback signature" });
-      }
+    if (!mchNo || !appId || !secretKey) {
+      return res.status(500).json({
+        ok: false,
+        error: "Missing PPPAY_MCH_NO, PPPAY_APP_ID, or PPPAY_SECRET_KEY"
+      });
     }
 
-    const orderNo = String(body.mchOrderNo || body.orderNo || "").trim();
-    const status = String(body.status || body.state || body.tradeStatus || "").toUpperCase();
-    const isPaid = ["SUCCESS", "PAID", "COMPLETED", "2"].includes(status);
-
-    if (!orderNo) {
-      return res.status(200).send("success");
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const amountRupees = Number(body.amount || 0);
+    if (!Number.isFinite(amountRupees) || amountRupees <= 0) {
+      return res.status(400).json({ ok: false, error: "Invalid amount" });
     }
 
-    const rawRecharges = await fbGet("recharges");
-    const list = Array.isArray(rawRecharges)
-      ? rawRecharges.filter(Boolean)
-      : rawRecharges
-        ? Object.values(rawRecharges)
-        : [];
+    const mchOrderNo = String(body.mchOrderNo || `ORD_${Date.now()}`);
+    const customerName = String(body.customerName || "Customer").slice(0, 64);
+    const customerEmail = String(body.customerEmail || "customer@example.com").slice(0, 64);
+    const customerPhone = normalizeIndiaPhone(body.customerPhone).slice(0, 64);
+    const wayCode = String(body.wayCode || envWayCode || "").trim();
 
-    const idx = list.findIndex((r) => String(r.orderId || "") === orderNo);
-    if (idx < 0) {
-      return res.status(200).send("success");
+    const payload = {
+      mchNo,
+      appId,
+      mchOrderNo,
+      amount: Math.round(amountRupees * 100), // docs: int, unit points/paise
+      customerName,
+      customerEmail,
+      customerPhone
+    };
+
+    if (wayCode) {
+      payload.wayCode = wayCode;
     }
 
-    const rec = list[idx];
-    if (isPaid && !rec.processed) {
-      const amt = Number(rec.amount || 0);
-      rec.status = "Approved";
-      rec.processed = true;
-      rec.paidAt = Date.now();
-      list[idx] = rec;
-      await fbPut("recharges", list);
+    payload.sign = buildSign(payload, secretKey);
 
-      const userId = String(rec.user || "").split(" ")[0];
-      const rawUsers = await fbGet("users");
-      const users = Array.isArray(rawUsers)
-        ? rawUsers.filter(Boolean)
-        : rawUsers
-          ? Object.values(rawUsers)
-          : [];
+    const gatewayRes = await fetch("https://pay.pppaypros.com/api/pay/pay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-      const uIdx = users.findIndex((u) => String(u.id || "") === userId);
-      if (uIdx >= 0 && amt > 0) {
-        users[uIdx].rechargeBalance = Number(users[uIdx].rechargeBalance || 0) + amt;
-        users[uIdx].totalRecharged = Number(users[uIdx].totalRecharged || 0) + amt;
-        await fbPut("users", users);
-      }
+    const rawText = await gatewayRes.text();
+    let parsed = null;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (_) {
+      parsed = { rawText };
     }
 
-    return res.status(200).send("success");
+    const payUrl = extractPayUrl(parsed);
+    const gatewayCode = parsed?.code ?? parsed?.data?.code;
+    const gatewayMsg = parsed?.msg || parsed?.message || parsed?.data?.msg || "";
+
+    const ok =
+      gatewayRes.ok &&
+      Boolean(payUrl) &&
+      (gatewayCode === undefined || gatewayCode === 0 || String(gatewayCode) === "0" || String(gatewayCode) === "200");
+
+    return res.status(200).json({
+      ok,
+      payUrl: payUrl || null,
+      mchOrderNo,
+      code: gatewayCode ?? null,
+      msg: gatewayMsg || (ok ? "Order created" : "PP Pay did not return payUrl"),
+      raw: parsed
+    });
   } catch (err) {
-    return res.status(500).json({ error: "Webhook error", message: err.message });
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || "Server error"
+    });
   }
 }
