@@ -6,7 +6,13 @@ function md5Upper(str) {
 
 function buildSign(params, secretKey) {
   const keys = Object.keys(params)
-    .filter((k) => k !== "sign" && params[k] !== undefined && params[k] !== null && String(params[k]) !== "")
+    .filter(
+      (k) =>
+        k !== "sign" &&
+        params[k] !== undefined &&
+        params[k] !== null &&
+        String(params[k]) !== ""
+    )
     .sort();
 
   const base = keys.map((k) => `${k}=${params[k]}`).join("&");
@@ -49,10 +55,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const mchNo = process.env.PPPAY_MCH_NO;
-    const appId = process.env.PPPAY_APP_ID;
-    const secretKey = process.env.PPPAY_SECRET_KEY;
+    const mchNo = (process.env.PPPAY_MCH_NO || "").trim();
+    const appId = (process.env.PPPAY_APP_ID || "").trim();
+    const secretKey = (process.env.PPPAY_SECRET_KEY || "").trim();
     const envWayCode = (process.env.PPPAY_INDIA_WAY_CODE || "").trim();
+    const gatewayUrl = (
+      process.env.PPPAY_API_URL || "https://pay.pppaypros.com/api/pay/pay"
+    ).trim();
 
     if (!mchNo || !appId || !secretKey) {
       return res.status(500).json({
@@ -61,15 +70,22 @@ export default async function handler(req, res) {
       });
     }
 
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const body =
+      typeof req.body === "string"
+        ? JSON.parse(req.body || "{}")
+        : req.body || {};
+
     const amountRupees = Number(body.amount || 0);
     if (!Number.isFinite(amountRupees) || amountRupees <= 0) {
       return res.status(400).json({ ok: false, error: "Invalid amount" });
     }
 
+    const multiplier = Number(body.multiplier || 100);
     const mchOrderNo = String(body.mchOrderNo || `ORD_${Date.now()}`);
     const customerName = String(body.customerName || "Customer").slice(0, 64);
-    const customerEmail = String(body.customerEmail || "customer@example.com").slice(0, 64);
+    const customerEmail = String(
+      body.customerEmail || "customer@example.com"
+    ).slice(0, 64);
     const customerPhone = normalizeIndiaPhone(body.customerPhone).slice(0, 64);
     const wayCode = String(body.wayCode || envWayCode || "").trim();
 
@@ -77,7 +93,7 @@ export default async function handler(req, res) {
       mchNo,
       appId,
       mchOrderNo,
-      amount: Math.round(amountRupees * 100), // docs: int, unit points/paise
+      amount: Math.round(amountRupees * multiplier),
       customerName,
       customerEmail,
       customerPhone
@@ -89,11 +105,29 @@ export default async function handler(req, res) {
 
     payload.sign = buildSign(payload, secretKey);
 
-    const gatewayRes = await fetch("https://pay.pppaypros.com/api/pay/pay", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+
+    let gatewayRes;
+    try {
+      gatewayRes = await fetch(gatewayUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    } catch (fetchErr) {
+      clearTimeout(timer);
+      return res.status(502).json({
+        ok: false,
+        error: "Gateway fetch failed",
+        code: fetchErr?.cause?.code || fetchErr?.name || "FETCH_FAILED",
+        msg: fetchErr?.cause?.message || fetchErr?.message || String(fetchErr),
+        gatewayUrl
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     const rawText = await gatewayRes.text();
     let parsed = null;
@@ -105,25 +139,32 @@ export default async function handler(req, res) {
 
     const payUrl = extractPayUrl(parsed);
     const gatewayCode = parsed?.code ?? parsed?.data?.code;
-    const gatewayMsg = parsed?.msg || parsed?.message || parsed?.data?.msg || "";
+    const gatewayMsg =
+      parsed?.msg || parsed?.message || parsed?.data?.msg || "";
 
     const ok =
       gatewayRes.ok &&
       Boolean(payUrl) &&
-      (gatewayCode === undefined || gatewayCode === 0 || String(gatewayCode) === "0" || String(gatewayCode) === "200");
+      (gatewayCode === undefined ||
+        gatewayCode === 0 ||
+        String(gatewayCode) === "0" ||
+        String(gatewayCode) === "200");
 
     return res.status(200).json({
       ok,
       payUrl: payUrl || null,
       mchOrderNo,
       code: gatewayCode ?? null,
-      msg: gatewayMsg || (ok ? "Order created" : "PP Pay did not return payUrl"),
+      msg:
+        gatewayMsg ||
+        (ok ? "Order created" : "PP Pay did not return payUrl"),
       raw: parsed
     });
   } catch (err) {
     return res.status(500).json({
       ok: false,
-      error: err?.message || "Server error"
+      error: err?.message || "Server error",
+      code: err?.cause?.code || err?.name || "SERVER_ERROR"
     });
   }
 }
