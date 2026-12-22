@@ -2303,7 +2303,7 @@
       });
     }
 
-    // ===== WATCHPAY LIVE RECHARGE CONNECTION (/api/create-order) =====
+    // ===== WATCHPAY / PP PAY LIVE RECHARGE CONNECTION =====
     async function startWatchPayRecharge() {
       if (!currentUser) {
         showToast('Please login first!');
@@ -2363,8 +2363,25 @@
           body: JSON.stringify(reqBody)
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          alert(`API Error (${res.status}): ${rawText.slice(0, 180)}`);
+          showToast(`Invalid API response (${res.status})`);
+          return;
+        }
+
         const payUrl = data.payInfo || data.payUrl || data.url || (data.data && (data.data.payInfo || data.data.payUrl || data.data.url));
+
+        if (!res.ok || data.ok === false || !payUrl || typeof payUrl !== 'string' || !payUrl.startsWith('http')) {
+          const reason = data.tradeMsg || data.respMsg || data.msg || data.error || 'Payment link not returned';
+          alert(`${usePPPay ? 'PP Pay' : 'WatchPay'} Error: ${reason}\n\nDetails: ${JSON.stringify(data.raw || data).slice(0, 220)}`);
+          showToast(reason);
+          console.log('Gateway response:', data);
+          return;
+        }
 
         db.ref('recharges').once('value').then(snap => {
           const val = snap.val();
@@ -2381,15 +2398,10 @@
           db.ref('recharges').set(list);
         });
 
-        if (payUrl && typeof payUrl === 'string' && payUrl.startsWith('http')) {
-          showToast(`Redirecting to ${usePPPay ? 'PP Pay' : 'WatchPay'}...`);
-          window.location.href = payUrl;
-        } else {
-          const msg = data.tradeMsg || data.respMsg || data.msg || data.error || 'Payment link not returned';
-          showToast(msg);
-          console.log('Gateway response:', data);
-        }
+        showToast(`Redirecting to ${usePPPay ? 'PP Pay' : 'WatchPay'}...`);
+        window.location.href = payUrl;
       } catch (err) {
+        alert(`Fetch Error: ${err?.message || err}`);
         showToast('Network error! Please try again.');
         console.error(err);
       } finally {
