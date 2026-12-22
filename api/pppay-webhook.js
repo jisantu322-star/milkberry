@@ -4,6 +4,14 @@ const FIREBASE_DB_URL =
   process.env.FIREBASE_DATABASE_URL ||
   "https://milkberry-app-default-rtdb.asia-southeast1.firebasedatabase.app";
 
+function parseCallbackBody(req) {
+  if (typeof req.body === "string") {
+    const params = new URLSearchParams(req.body);
+    return Object.fromEntries(params.entries());
+  }
+  return req.body || {};
+}
+
 function signPPPay(params, secretKey) {
   const entries = Object.entries(params)
     .filter(
@@ -39,26 +47,27 @@ async function fbPut(path, data) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).send("method not allowed");
   }
 
   try {
-    const body = req.body || {};
+    const body = parseCallbackBody(req);
     const receivedSign = String(body.sign || "").toUpperCase();
     const secretKey = process.env.PPPAY_SECRET_KEY || "";
 
     if (secretKey && receivedSign) {
       const computedSign = signPPPay(body, secretKey);
       if (computedSign !== receivedSign) {
-        return res.status(401).json({ error: "Invalid callback signature" });
+        return res.status(401).send("invalid sign");
       }
     }
 
     const orderNo = String(body.mchOrderNo || body.orderNo || "").trim();
-    const status = String(body.status || body.state || body.tradeStatus || "").toUpperCase();
-    const isPaid = ["SUCCESS", "PAID", "COMPLETED", "2"].includes(status);
+    const stateVal = String(body.state ?? body.status ?? "").trim();
+    const isPaid = stateVal === "2" || ["SUCCESS", "PAID", "COMPLETED"].includes(stateVal.toUpperCase());
 
     if (!orderNo) {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
       return res.status(200).send("success");
     }
 
@@ -70,37 +79,37 @@ export default async function handler(req, res) {
         : [];
 
     const idx = list.findIndex((r) => String(r.orderId || "") === orderNo);
-    if (idx < 0) {
-      return res.status(200).send("success");
-    }
+    if (idx >= 0) {
+      const rec = list[idx];
+      if (isPaid && !rec.processed) {
+        const amt = Number(rec.amount || 0);
+        rec.status = "Approved";
+        rec.processed = true;
+        rec.paidAt = Date.now();
+        rec.payOrderId = body.payOrderId || rec.payOrderId || "";
+        list[idx] = rec;
+        await fbPut("recharges", list);
 
-    const rec = list[idx];
-    if (isPaid && !rec.processed) {
-      const amt = Number(rec.amount || 0);
-      rec.status = "Approved";
-      rec.processed = true;
-      rec.paidAt = Date.now();
-      list[idx] = rec;
-      await fbPut("recharges", list);
+        const userId = String(rec.user || "").split(" ")[0];
+        const rawUsers = await fbGet("users");
+        const users = Array.isArray(rawUsers)
+          ? rawUsers.filter(Boolean)
+          : rawUsers
+            ? Object.values(rawUsers)
+            : [];
 
-      const userId = String(rec.user || "").split(" ")[0];
-      const rawUsers = await fbGet("users");
-      const users = Array.isArray(rawUsers)
-        ? rawUsers.filter(Boolean)
-        : rawUsers
-          ? Object.values(rawUsers)
-          : [];
-
-      const uIdx = users.findIndex((u) => String(u.id || "") === userId);
-      if (uIdx >= 0 && amt > 0) {
-        users[uIdx].rechargeBalance = Number(users[uIdx].rechargeBalance || 0) + amt;
-        users[uIdx].totalRecharged = Number(users[uIdx].totalRecharged || 0) + amt;
-        await fbPut("users", users);
+        const uIdx = users.findIndex((u) => String(u.id || "") === userId);
+        if (uIdx >= 0 && amt > 0) {
+          users[uIdx].rechargeBalance = Number(users[uIdx].rechargeBalance || 0) + amt;
+          users[uIdx].totalRecharged = Number(users[uIdx].totalRecharged || 0) + amt;
+          await fbPut("users", users);
+        }
       }
     }
 
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
     return res.status(200).send("success");
   } catch (err) {
-    return res.status(500).json({ error: "Webhook error", message: err.message });
+    return res.status(500).send("error");
   }
 }
