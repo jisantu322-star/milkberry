@@ -710,7 +710,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>WatchPay</strong></td>
+                  <td><strong>WatchPay</strong> <span class="badge active" id="badge-active-watchpay" style="display:none;margin-left:4px;">ACTIVE</span></td>
                   <td id="gw-mchid">Not set</td>
                   <td id="gw-apikey">Not set</td>
                   <td id="gw-minamt">₹100</td>
@@ -721,8 +721,26 @@
                     </label>
                     <span id="gw-status-text" style="font-size:11px;font-weight:700;margin-left:6px;color:#6b7280;">OFF</span>
                   </td>
-                  <td>
+                  <td class="actions">
+                    <button class="btn btn-outline" onclick="setActiveGateway('watchpay')">Set Active</button>
                     <button class="btn btn-primary" onclick="openGatewayModal()">Edit</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>PP Pay (India)</strong> <span class="badge active" id="badge-active-pppay" style="display:none;margin-left:4px;">ACTIVE</span></td>
+                  <td id="pp-mchid">Env / Config</td>
+                  <td id="pp-waycode">-</td>
+                  <td id="pp-minamt">₹100</td>
+                  <td>
+                    <label class="switch">
+                      <input type="checkbox" id="pp-active" onchange="togglePPPayActive(this.checked)">
+                      <span class="slider"></span>
+                    </label>
+                    <span id="pp-status-text" style="font-size:11px;font-weight:700;margin-left:6px;color:#6b7280;">OFF</span>
+                  </td>
+                  <td class="actions">
+                    <button class="btn btn-outline" onclick="setActiveGateway('pppay')">Set Active</button>
+                    <button class="btn btn-primary" onclick="openPPPayModal()">Edit</button>
                   </td>
                 </tr>
               </tbody>
@@ -1042,6 +1060,34 @@
         </div>
         <div style="display:flex;gap:10px;justify-content:flex-end;">
           <button type="button" class="btn btn-outline" onclick="closeModal('gatewayModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit PP Pay Gateway Modal -->
+  <div class="modal-overlay" id="pppayModal" onclick="if(event.target===this) closeModal('pppayModal')">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Edit PP Pay (India) Settings</h3>
+        <button class="btn btn-outline" onclick="closeModal('pppayModal')">✕</button>
+      </div>
+      <form onsubmit="savePPPaySettings(event)">
+        <div class="field" style="margin-bottom:12px;">
+          <label>India wayCode (Optional)</label>
+          <input id="input-pp-waycode" type="text" placeholder="Leave blank if single channel" />
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Points Multiplier (e.g. 1 or 100)</label>
+          <input id="input-pp-multiplier" type="number" min="1" value="1" required />
+        </div>
+        <div class="field" style="margin-bottom:16px;">
+          <label>Minimum Recharge Amount (₹)</label>
+          <input id="input-pp-minamt" type="number" min="1" value="100" required />
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('pppayModal')">Cancel</button>
           <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
@@ -1607,8 +1653,74 @@
       });
     }
 
+    let activeGatewayName = 'watchpay';
+    function updateActiveGatewayBadges(active) {
+      activeGatewayName = active || 'watchpay';
+      const wBadge = document.getElementById('badge-active-watchpay');
+      const pBadge = document.getElementById('badge-active-pppay');
+      if (wBadge) wBadge.style.display = activeGatewayName === 'watchpay' ? 'inline-block' : 'none';
+      if (pBadge) pBadge.style.display = activeGatewayName === 'pppay' ? 'inline-block' : 'none';
+    }
+
+    function setActiveGateway(name) {
+      db.ref('settings/gateway').update({ active: name }).then(() => {
+        updateActiveGatewayBadges(name);
+        showToast(`Active gateway set to ${name === 'pppay' ? 'PP Pay' : 'WatchPay'}`);
+      });
+    }
+
+    function loadPPPayGateway() {
+      db.ref('settings/gateway').on('value', (snap) => {
+        const cfg = snap.val() || {};
+        updateActiveGatewayBadges(cfg.active || 'watchpay');
+        const ppEnabled = Boolean(cfg.pppayEnabled);
+        const cb = document.getElementById('pp-active');
+        const st = document.getElementById('pp-status-text');
+        if (cb) cb.checked = ppEnabled;
+        if (st) {
+          st.textContent = ppEnabled ? 'ON' : 'OFF';
+          st.style.color = ppEnabled ? '#10b981' : '#6b7280';
+        }
+        const wcEl = document.getElementById('pp-waycode');
+        const minEl = document.getElementById('pp-minamt');
+        if (wcEl) wcEl.textContent = cfg.pppayWayCode || '-';
+        if (minEl) minEl.textContent = fmt(cfg.pppayMinAmount || 100);
+        const inpWc = document.getElementById('input-pp-waycode');
+        const inpMult = document.getElementById('input-pp-multiplier');
+        const inpMin = document.getElementById('input-pp-minamt');
+        if (inpWc) inpWc.value = cfg.pppayWayCode || '';
+        if (inpMult) inpMult.value = cfg.pppayMultiplier || 1;
+        if (inpMin) inpMin.value = cfg.pppayMinAmount || 100;
+      });
+    }
+
+    function togglePPPayActive(isActive) {
+      db.ref('settings/gateway').update({ pppayEnabled: isActive }).then(() => {
+        showToast(`PP Pay turned ${isActive ? 'ON' : 'OFF'}`);
+      });
+    }
+
+    function openPPPayModal() {
+      document.getElementById('pppayModal').classList.add('show');
+    }
+
+    function savePPPaySettings(e) {
+      e.preventDefault();
+      const pppayWayCode = document.getElementById('input-pp-waycode').value.trim();
+      const pppayMultiplier = Number(document.getElementById('input-pp-multiplier').value || 1);
+      const pppayMinAmount = Number(document.getElementById('input-pp-minamt').value || 100);
+      db.ref('settings/gateway').update({
+        pppayWayCode,
+        pppayMultiplier,
+        pppayMinAmount
+      }).then(() => {
+        closeModal('pppayModal');
+        showToast('PP Pay settings updated live!');
+      });
+    }
+
     // ===== INITIAL LOAD & FIREBASE SYNC =====
-    renderMembers(); renderProducts(); renderTransactions(); renderWithdrawals(); renderRecharges(); renderBloggers(); renderRedeem(); renderKPIs(); loadGateway();
+    renderMembers(); renderProducts(); renderTransactions(); renderWithdrawals(); renderRecharges(); renderBloggers(); renderRedeem(); renderKPIs(); loadGateway(); loadPPPayGateway();
 
     db.ref('plans').on('value', s => {
       const d = s.val();
